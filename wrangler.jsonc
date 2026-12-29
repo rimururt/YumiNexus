@@ -4,16 +4,45 @@
   "name": "yumi-nexus",
   "main": "src/index.js",
   "compatibility_date": "2026-12-29",
+
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
+
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "yumi-nexus-db",
       "database_id": "1fa7988b-76b4-491e-b6d2-98b70c5e6641"
+    }
+  ],
+
+  "ratelimits": [
+    {
+      "name": "LOGIN_EMAIL_LIMITER",
+      "namespace_id": "2026122901",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    },
+    {
+      "name": "LOGIN_IP_LIMITER",
+      "namespace_id": "2026122902",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    },
+    {
+      "name": "REGISTER_IP_LIMITER",
+      "namespace_id": "2026122903",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
     }
   ]
 }
