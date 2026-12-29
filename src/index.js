@@ -34,6 +34,13 @@ function erroGemini(status) {
     };
   }
 
+  if (status === 503) {
+    return {
+      codigo: "GEMINI_BUSY",
+      erro: "O Gemini está com alta demanda. Tente novamente em instantes."
+    };
+  }
+
   return {
     codigo: "GEMINI_SERVER",
     erro: "O serviço do Google retornou um erro."
@@ -52,7 +59,7 @@ async function chatWithAI(request, env) {
     return json({
       sucesso: false,
       codigo: "KEY_MISSING",
-      erro: "A chave GEMINI_API_KEY não foi encontrada no ambiente Production."
+      erro: "A chave GEMINI_API_KEY não foi encontrada."
     }, 503);
   }
 
@@ -95,31 +102,44 @@ async function chatWithAI(request, env) {
       }, 400);
     }
 
-    const resposta = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-      {
+    const url =
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+
+    const payload = {
+      systemInstruction: {
+        parts: [{
+          text: "Você é a Yumi AI, assistente do Yumi Studio. Responda em português brasileiro, com clareza, educação e objetividade. Ajude com tecnologia, programação, estudos e tarefas gerais. Não invente informações."
+        }]
+      },
+      contents: [{
+        role: "user",
+        parts: [{ text: mensagem }]
+      }],
+      generationConfig: {
+        maxOutputTokens: 1024
+      }
+    };
+
+    let resposta;
+
+    // Primeira tentativa e uma repetição em caso de HTTP 503.
+    for (let tentativa = 0; tentativa < 2; tentativa++) {
+      resposta = await fetch(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": env.GEMINI_API_KEY
         },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{
-              text: "Você é a Yumi AI, assistente do Yumi Studio. Responda em português brasileiro, com clareza, educação e objetividade. Ajude com tecnologia, programação, estudos e tarefas gerais. Não invente informações."
-            }]
-          },
-          contents: [{
-            role: "user",
-            parts: [{ text: mensagem }]
-          }],
-          generationConfig: {
-            maxOutputTokens: 1024
-          }
-        }),
+        body: JSON.stringify(payload),
         signal: AbortSignal.timeout(20000)
+      });
+
+      if (resposta.status !== 503 || tentativa === 1) {
+        break;
       }
-    );
+
+      await new Promise(resolve => setTimeout(resolve, 1500));
+    }
 
     let dados;
 
