@@ -5,6 +5,9 @@ const messages = document.getElementById("chat-messages");
 const status = document.getElementById("chat-status");
 const sendButton = document.getElementById("send-button");
 
+// Histórico temporário da conversa.
+const historico = [];
+
 function criarMensagem(tipo) {
   const mensagem = document.createElement("div");
   mensagem.className = `message ${tipo}`;
@@ -22,6 +25,7 @@ function adicionarMensagem(texto, tipo) {
 async function lerStreaming(response, elemento) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
+
   let buffer = "";
   let textoCompleto = "";
 
@@ -34,7 +38,8 @@ async function lerStreaming(response, elemento) {
 
     try {
       const dados = JSON.parse(conteudo);
-      const partes = dados.candidates?.[0]?.content?.parts || [];
+      const partes =
+        dados.candidates?.[0]?.content?.parts || [];
 
       for (const parte of partes) {
         if (parte.text) {
@@ -44,7 +49,7 @@ async function lerStreaming(response, elemento) {
         }
       }
     } catch {
-      // Ignora eventos incompletos ou inválidos.
+      // Ignora eventos incompletos.
     }
   }
 
@@ -53,7 +58,9 @@ async function lerStreaming(response, elemento) {
 
     if (done) break;
 
-    buffer += decoder.decode(value, { stream: true });
+    buffer += decoder.decode(value, {
+      stream: true
+    });
 
     const linhas = buffer.split(/\r?\n/);
     buffer = linhas.pop() || "";
@@ -100,7 +107,8 @@ form.addEventListener("submit", async (event) => {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        mensagem: texto
+        mensagem: texto,
+        historico: historico.slice(-10)
       })
     });
 
@@ -120,10 +128,32 @@ form.addEventListener("submit", async (event) => {
         dados.erro
       ].filter(Boolean).join(" | ");
 
-      throw new Error(detalhes || "Erro ao consultar o Yumi AI.");
+      throw new Error(
+        detalhes || "Erro ao consultar o Yumi AI."
+      );
     }
 
-    await lerStreaming(resposta, respostaAI);
+    const textoResposta = await lerStreaming(
+      resposta,
+      respostaAI
+    );
+
+    // Salva a conversa somente após resposta completa.
+    historico.push(
+      {
+        role: "user",
+        text: texto
+      },
+      {
+        role: "model",
+        text: textoResposta
+      }
+    );
+
+    // Mantém somente as últimas 10 mensagens.
+    if (historico.length > 10) {
+      historico.splice(0, historico.length - 10);
+    }
 
     status.textContent = "Resposta recebida.";
 
