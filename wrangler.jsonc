@@ -8,5 +8,12 @@
     "directory": "./public",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "yumi-nexus-db",
+      "database_id": "1fa7988b-76b4-491e-b6d2-98b70c5e6641"
+    }
+  ]
 }
