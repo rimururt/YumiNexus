@@ -9,34 +9,34 @@ function erroGemini(status) {
   if (status === 400) {
     return {
       codigo: "GEMINI_REQUEST",
-      erro: "A solicitação foi rejeitada pelo Google. Verifique a configuração da API."
+      erro: "A solicitação foi rejeitada pelo Google."
     };
   }
 
   if (status === 401 || status === 403) {
     return {
       codigo: "GEMINI_AUTH",
-      erro: "A chave da API é inválida ou não tem permissão para usar o serviço."
+      erro: "A chave da API é inválida ou não tem permissão."
     };
   }
 
   if (status === 404) {
     return {
       codigo: "GEMINI_MODEL",
-      erro: "O modelo solicitado não está disponível para esta API."
+      erro: "O modelo solicitado não está disponível."
     };
   }
 
   if (status === 429) {
     return {
       codigo: "GEMINI_QUOTA",
-      erro: "O limite de utilização da API foi atingido. Tente novamente mais tarde."
+      erro: "O limite de utilização da API foi atingido."
     };
   }
 
   return {
     codigo: "GEMINI_SERVER",
-    erro: "O serviço do Google está temporariamente indisponível."
+    erro: "O serviço do Google retornou um erro."
   };
 }
 
@@ -134,9 +134,19 @@ async function chatWithAI(request, env) {
     }
 
     if (!resposta.ok) {
+      const erro = erroGemini(resposta.status);
+
+      const mensagemGoogle =
+        typeof dados?.error?.message === "string"
+          ? dados.error.message.slice(0, 500)
+          : "O Google não forneceu detalhes adicionais.";
+
       return json({
         sucesso: false,
-        ...erroGemini(resposta.status)
+        codigo: erro.codigo,
+        erro: erro.erro,
+        status_google: resposta.status,
+        detalhe_google: mensagemGoogle
       }, 502);
     }
 
