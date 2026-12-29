@@ -5,6 +5,41 @@ function json(data, status = 200) {
   return Response.json(data, { status });
 }
 
+function erroGemini(status) {
+  if (status === 400) {
+    return {
+      codigo: "GEMINI_REQUEST",
+      erro: "A solicitação foi rejeitada pelo Google. Verifique a configuração da API."
+    };
+  }
+
+  if (status === 401 || status === 403) {
+    return {
+      codigo: "GEMINI_AUTH",
+      erro: "A chave da API é inválida ou não tem permissão para usar o serviço."
+    };
+  }
+
+  if (status === 404) {
+    return {
+      codigo: "GEMINI_MODEL",
+      erro: "O modelo solicitado não está disponível para esta API."
+    };
+  }
+
+  if (status === 429) {
+    return {
+      codigo: "GEMINI_QUOTA",
+      erro: "O limite de utilização da API foi atingido. Tente novamente mais tarde."
+    };
+  }
+
+  return {
+    codigo: "GEMINI_SERVER",
+    erro: "O serviço do Google está temporariamente indisponível."
+  };
+}
+
 async function chatWithAI(request, env) {
   if (request.method !== "POST") {
     return json({ sucesso: false, erro: "Método não permitido." }, 405);
@@ -13,7 +48,8 @@ async function chatWithAI(request, env) {
   if (!env.GEMINI_API_KEY) {
     return json({
       sucesso: false,
-      erro: "A IA não está configurada no servidor."
+      codigo: "KEY_MISSING",
+      erro: "A chave GEMINI_API_KEY não foi encontrada no ambiente Production."
     }, 503);
   }
 
@@ -81,12 +117,22 @@ async function chatWithAI(request, env) {
       }
     );
 
-    const dados = await resposta.json();
+    let dados;
+
+    try {
+      dados = await resposta.json();
+    } catch {
+      return json({
+        sucesso: false,
+        codigo: "GEMINI_RESPONSE",
+        erro: "O Google retornou uma resposta inválida."
+      }, 502);
+    }
 
     if (!resposta.ok) {
       return json({
         sucesso: false,
-        erro: "O serviço de IA não conseguiu responder. Tente novamente."
+        ...erroGemini(resposta.status)
       }, 502);
     }
 
@@ -98,6 +144,7 @@ async function chatWithAI(request, env) {
     if (!texto) {
       return json({
         sucesso: false,
+        codigo: "EMPTY_RESPONSE",
         erro: "A IA não retornou uma resposta."
       }, 502);
     }
@@ -110,7 +157,8 @@ async function chatWithAI(request, env) {
   } catch {
     return json({
       sucesso: false,
-      erro: "Não foi possível processar sua mensagem."
+      codigo: "SERVER_ERROR",
+      erro: "Falha de comunicação com o serviço de IA."
     }, 500);
   }
 }
@@ -164,10 +212,7 @@ export default {
     }
 
     return new Response("Página não encontrada.", {
-      status: 404,
-      headers: {
-        "Content-Type": "text/plain; charset=UTF-8"
-      }
+      status: 404
     });
   }
 };
