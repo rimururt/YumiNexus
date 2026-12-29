@@ -11,6 +11,8 @@
   <script src="/app.js" defer></script>
 
   <style>
+    [hidden] { display: none !important; }
+
     .menu-toggle {
       width: 42px;
       height: 42px;
@@ -27,9 +29,7 @@
       gap: 18px;
     }
 
-    .topbar nav {
-      margin-left: auto;
-    }
+    .topbar nav { margin-left: auto; }
 
     .sidebar-overlay {
       position: fixed;
@@ -56,9 +56,7 @@
       overflow-y: auto;
     }
 
-    body.menu-open .sidebar {
-      transform: translateX(0);
-    }
+    body.menu-open .sidebar { transform: translateX(0); }
 
     body.menu-open .sidebar-overlay {
       opacity: 1;
@@ -74,9 +72,7 @@
       letter-spacing: 2px;
     }
 
-    .sidebar-brand span {
-      color: #a78bfa;
-    }
+    .sidebar-brand span { color: #a78bfa; }
 
     .menu-close {
       border: 0;
@@ -113,18 +109,12 @@
       background: #a78bfa22;
     }
 
-    .sidebar .coming-soon {
-      color: #77748a;
-    }
+    .sidebar .coming-soon { color: #77748a; }
 
     .soon-tag {
       margin-left: auto;
       font-size: 9px;
       color: #a78bfa;
-    }
-
-    [hidden] {
-      display: none !important;
     }
   </style>
 </head>
@@ -143,7 +133,6 @@
     <a href="/dashboard.html">▦ Dashboard</a>
 
     <span class="sidebar-label">ECOSSISTEMA</span>
-    <a href="/ai.html">✦ Yumi AI</a>
     <span class="coming-soon">◈ Yumi Bot <span class="soon-tag">EM BREVE</span></span>
     <span class="coming-soon">⚙ Yumi Automations <span class="soon-tag">EM BREVE</span></span>
     <span class="coming-soon">▤ Yumi Projects <span class="soon-tag">EM BREVE</span></span>
@@ -156,12 +145,8 @@
   </aside>
 
   <header class="topbar">
-    <button
-      class="menu-toggle"
-      id="menu-toggle"
-      aria-label="Abrir menu"
-      aria-expanded="false"
-    >☰</button>
+    <button class="menu-toggle" id="menu-toggle"
+      aria-label="Abrir menu" aria-expanded="false">☰</button>
 
     <a class="logo" href="/">YUMI<span>NEXUS</span></a>
 
@@ -174,14 +159,8 @@
   <main>
     <section class="hero">
       <span class="tag">UM PROJETO YUMI STUDIO</span>
-
       <h1>Conecte ideias.<br><span>Automatize o futuro.</span></h1>
-
-      <p>
-        Uma plataforma que reúne bots, automações e ferramentas digitais
-        em um só lugar.
-      </p>
-
+      <p>Uma plataforma que reúne bots, automações e ferramentas digitais em um só lugar.</p>
       <a class="primary-button" href="#produtos">Conhecer o projeto</a>
     </section>
 
@@ -219,10 +198,7 @@
     <section class="about">
       <span class="tag">NOSSA PROPOSTA</span>
       <h2>Tecnologia conectada em um só lugar.</h2>
-      <p>
-        O Yumi Nexus está sendo desenvolvido para simplificar tarefas,
-        conectar serviços e tornar a tecnologia mais acessível.
-      </p>
+      <p>O Yumi Nexus está sendo desenvolvido para simplificar tarefas, conectar serviços e tornar a tecnologia mais acessível.</p>
     </section>
   </main>
 
@@ -277,7 +253,7 @@
           document.getElementById("admin-menu").hidden = false;
         }
       } catch {
-        // A página inicial continua pública mesmo sem sessão.
+        // A página inicial permanece pública.
       }
     }
 
