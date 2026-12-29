@@ -3,7 +3,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // API de status
+    // Status geral
     if (url.pathname === "/api/status") {
       return Response.json({
         sucesso: true,
@@ -14,7 +14,34 @@ export default {
       });
     }
 
-    // Entrega os arquivos do site
+    // Serviços disponíveis
+    if (url.pathname === "/api/services") {
+      return Response.json({
+        sucesso: true,
+        servicos: [
+          {
+            id: "yumi-bot",
+            nome: "Yumi Bot",
+            descricao: "Bots e automações para Discord.",
+            status: "em_desenvolvimento"
+          },
+          {
+            id: "yumi-ai",
+            nome: "Yumi AI",
+            descricao: "Assistente inteligente.",
+            status: "em_desenvolvimento"
+          },
+          {
+            id: "yumi-dashboard",
+            nome: "Yumi Dashboard",
+            descricao: "Painel de gerenciamento.",
+            status: "online"
+          }
+        ]
+      });
+    }
+
+    // Arquivos do site
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
