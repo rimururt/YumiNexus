@@ -5,12 +5,75 @@ const messages = document.getElementById("chat-messages");
 const status = document.getElementById("chat-status");
 const sendButton = document.getElementById("send-button");
 
-function adicionarMensagem(texto, tipo) {
+function criarMensagem(tipo) {
   const mensagem = document.createElement("div");
   mensagem.className = `message ${tipo}`;
-  mensagem.textContent = texto;
   messages.appendChild(mensagem);
   messages.scrollTop = messages.scrollHeight;
+  return mensagem;
+}
+
+function adicionarMensagem(texto, tipo) {
+  const mensagem = criarMensagem(tipo);
+  mensagem.textContent = texto;
+  return mensagem;
+}
+
+async function lerStreaming(response, elemento) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let textoCompleto = "";
+
+  function processarLinha(linha) {
+    if (!linha.startsWith("data:")) return;
+
+    const conteudo = linha.slice(5).trim();
+
+    if (!conteudo || conteudo === "[DONE]") return;
+
+    try {
+      const dados = JSON.parse(conteudo);
+      const partes = dados.candidates?.[0]?.content?.parts || [];
+
+      for (const parte of partes) {
+        if (parte.text) {
+          textoCompleto += parte.text;
+          elemento.textContent = textoCompleto;
+          messages.scrollTop = messages.scrollHeight;
+        }
+      }
+    } catch {
+      // Ignora eventos incompletos ou inválidos.
+    }
+  }
+
+  while (true) {
+    const { value, done } = await reader.read();
+
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+
+    const linhas = buffer.split(/\r?\n/);
+    buffer = linhas.pop() || "";
+
+    for (const linha of linhas) {
+      processarLinha(linha);
+    }
+  }
+
+  buffer += decoder.decode();
+
+  if (buffer.trim()) {
+    processarLinha(buffer.trim());
+  }
+
+  if (!textoCompleto) {
+    throw new Error("O Gemini não retornou texto.");
+  }
+
+  return textoCompleto;
 }
 
 form.addEventListener("submit", async (event) => {
@@ -25,7 +88,10 @@ form.addEventListener("submit", async (event) => {
   input.value = "";
   input.disabled = true;
   sendButton.disabled = true;
-  status.textContent = "Enviando mensagem...";
+
+  status.textContent = "Yumi está pensando...";
+
+  const respostaAI = criarMensagem("assistant");
 
   try {
     const resposta = await fetch("/api/ai/chat", {
@@ -33,33 +99,37 @@ form.addEventListener("submit", async (event) => {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ mensagem: texto })
+      body: JSON.stringify({
+        mensagem: texto
+      })
     });
 
-    const dados = await resposta.json();
+    if (!resposta.ok) {
+      let dados = {};
 
-    if (!resposta.ok || !dados.sucesso) {
+      try {
+        dados = await resposta.json();
+      } catch {}
+
       const detalhes = [
         dados.codigo,
         dados.status_google
           ? `HTTP Google: ${dados.status_google}`
           : null,
-        dados.detalhe_google
+        dados.detalhe_google,
+        dados.erro
       ].filter(Boolean).join(" | ");
 
-      throw new Error(
-        detalhes || dados.erro || "Erro desconhecido."
-      );
+      throw new Error(detalhes || "Erro ao consultar o Yumi AI.");
     }
 
-    adicionarMensagem(dados.resposta, "assistant");
+    await lerStreaming(resposta, respostaAI);
+
     status.textContent = "Resposta recebida.";
 
   } catch (erro) {
-    adicionarMensagem(
-      "Não consegui responder agora. Verifique a conexão e tente novamente.",
-      "assistant"
-    );
+    respostaAI.textContent =
+      "Não consegui responder agora. Tente novamente.";
 
     status.textContent = erro.message;
 
