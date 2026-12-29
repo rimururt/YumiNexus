@@ -7,11 +7,12 @@
 - Ambiente: Production
 - Deploy: Cloudflare Workers
 
-## Secrets obrigatórios
+## Secrets planejados
 
-- [x] GEMINI_API_KEY
 - [ ] DISCORD_TOKEN
 - [ ] BOT_API_SECRET
+
+Cadastrar somente quando a integração correspondente estiver implementada.
 
 ## Checklist após implantação
 
@@ -19,8 +20,8 @@
 - [ ] Página inicial funcionando.
 - [ ] API de status funcionando.
 - [ ] API de serviços funcionando.
-- [ ] Secrets necessários preservados.
-- [ ] Yumi AI respondendo corretamente.
+- [ ] Autenticação funcionando.
+- [ ] Permissões dos módulos funcionando.
 
 ## Regra
 
