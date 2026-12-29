@@ -1,5 +1,4 @@
 
-
 import { handleAuth } from "./auth.js";
 import { getAuthenticatedUser } from "./security.js";
 
@@ -238,6 +237,56 @@ export default {
           email: auth.user.email,
           cargo: auth.user.role
         }
+      });
+    }
+
+    // MÓDULOS E PERMISSÕES DO USUÁRIO
+    if (url.pathname === "/api/modules") {
+      if (request.method !== "GET") {
+        return json({
+          sucesso: false,
+          erro: "Método não permitido."
+        }, 405);
+      }
+
+      const auth = await requireUser(request, env);
+
+      if (!auth.autorizado) {
+        return auth.response;
+      }
+
+      const now = Math.floor(Date.now() / 1000);
+
+      const result = await env.DB.prepare(`
+        SELECT
+          modules.id,
+          modules.name,
+          modules.description,
+          CASE
+            WHEN user_module_access.id IS NOT NULL THEN 1
+            ELSE 0
+          END AS has_access
+        FROM modules
+        LEFT JOIN user_module_access
+          ON user_module_access.module_id = modules.id
+          AND user_module_access.user_id = ?
+          AND user_module_access.active = 1
+          AND (
+            user_module_access.expires_at IS NULL
+            OR user_module_access.expires_at > ?
+          )
+        WHERE modules.active = 1
+        ORDER BY modules.name
+      `).bind(auth.user.id, now).all();
+
+      return json({
+        sucesso: true,
+        modulos: result.results.map(module => ({
+          id: module.id,
+          nome: module.name,
+          descricao: module.description,
+          acesso: module.has_access === 1
+        }))
       });
     }
 
