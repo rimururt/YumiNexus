@@ -1,5 +1,7 @@
 
+
 import { handleAuth } from "./auth.js";
+import { getAuthenticatedUser } from "./security.js";
 
 const MODEL_PRIMARY = "gemini-3.8-flash";
 const MODEL_FALLBACK = "gemini-3.5-flash-lite";
@@ -23,6 +25,25 @@ function json(data, status = 200) {
       "Cache-Control": "no-store"
     }
   });
+}
+
+async function requireUser(request, env) {
+  const user = await getAuthenticatedUser(request, env);
+
+  if (!user) {
+    return {
+      autorizado: false,
+      response: json({
+        sucesso: false,
+        erro: "Você precisa estar conectado para acessar este recurso."
+      }, 401)
+    };
+  }
+
+  return {
+    autorizado: true,
+    user
+  };
 }
 
 function erroGemini(status) {
@@ -194,17 +215,43 @@ export default {
       return handleAuth(request, env);
     }
 
-    // STATUS
+    // ROTA PRIVADA: DADOS DA CONTA
+    if (url.pathname === "/api/account") {
+      if (request.method !== "GET") {
+        return json({
+          sucesso: false,
+          erro: "Método não permitido."
+        }, 405);
+      }
+
+      const auth = await requireUser(request, env);
+
+      if (!auth.autorizado) {
+        return auth.response;
+      }
+
+      return json({
+        sucesso: true,
+        usuario: {
+          id: auth.user.id,
+          nome: auth.user.display_name,
+          email: auth.user.email,
+          cargo: auth.user.role
+        }
+      });
+    }
+
+    // STATUS PÚBLICO
     if (url.pathname === "/api/status") {
       return json({
         sucesso: true,
         projeto: "Yumi Nexus",
-        versao: "1.1.0",
+        versao: "1.2.0",
         status: "online"
       });
     }
 
-    // SERVIÇOS
+    // SERVIÇOS PÚBLICOS
     if (url.pathname === "/api/services") {
       return json({
         sucesso: true,
