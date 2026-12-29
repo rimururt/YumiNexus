@@ -1,34 +1,34 @@
 
 # Yumi Nexus
-Plataforma inteligente de bots, IA e automação do Yumi Studio.
+
+Plataforma digital de bots, automações e organização de projetos do Yumi Studio.
 
 ## Serviços
 
-- Yumi Bot — automação para Discord.
-- Yumi AI — assistente inteligente.
-- Yumi Dashboard — painel de controle online.
+- Yumi Bot — bots e integrações para Discord.
+- Yumi Automations — criação e gerenciamento de automações.
+- Yumi Projects — organização e acompanhamento de projetos.
+- Yumi Dashboard — painel de controle da plataforma.
 
 ## Tecnologias
 
 - Cloudflare Workers
-- Cloudflare Secrets
+- Cloudflare D1
 - JavaScript
-- Gemini API
 - Python (bot)
 
 ## Configurações do Cloudflare
 
 Worker: `yumi-nexus`
 
-### Secrets necessários
+### Secrets planejados
 
 | Nome | Finalidade |
 |---|---|
-| `GEMINI_API_KEY` | Acesso à API Gemini |
 | `DISCORD_TOKEN` | Autenticação do bot Discord |
 | `BOT_API_SECRET` | Comunicação segura entre bot e servidor |
 
-Os dois últimos serão cadastrados quando a integração do bot for implementada.
+Esses secrets só devem ser cadastrados quando a integração correspondente for implementada.
 
 ### Regras de segurança
 
