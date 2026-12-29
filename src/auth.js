@@ -15,7 +15,6 @@ function json(data, status = 200, headers = {}) {
   });
 }
 
-// Verifica se a requisição veio do próprio site.
 function isSameOrigin(request) {
   const origin = request.headers.get("Origin");
 
@@ -26,6 +25,29 @@ function isSameOrigin(request) {
   } catch {
     return false;
   }
+}
+
+// Verifica o limite configurado no Cloudflare.
+async function checkRateLimit(binding, key) {
+  if (!binding) {
+    return json({
+      sucesso: false,
+      erro: "Proteção de requisições não configurada."
+    }, 503);
+  }
+
+  const result = await binding.limit({ key });
+
+  if (!result.success) {
+    return json({
+      sucesso: false,
+      erro: "Muitas tentativas. Aguarde um minuto e tente novamente."
+    }, 429, {
+      "Retry-After": "60"
+    });
+  }
+
+  return null;
 }
 
 function hex(bytes) {
@@ -100,6 +122,10 @@ function normalizeEmail(value) {
   return String(value || "").trim().toLowerCase();
 }
 
+function getClientIP(request) {
+  return request.headers.get("CF-Connecting-IP") || "unknown";
+}
+
 async function createSession(userId, env) {
   const token = hex(
     crypto.getRandomValues(new Uint8Array(32))
@@ -125,6 +151,16 @@ async function createSession(userId, env) {
 }
 
 async function register(request, env) {
+  // Limite de cadastros por IP.
+  const ip = getClientIP(request);
+
+  const ipLimit = await checkRateLimit(
+    env.REGISTER_IP_LIMITER,
+    `register:${ip}`
+  );
+
+  if (ipLimit) return ipLimit;
+
   let body;
 
   try {
@@ -218,6 +254,16 @@ async function register(request, env) {
 }
 
 async function login(request, env) {
+  // Limite geral por IP.
+  const ip = getClientIP(request);
+
+  const ipLimit = await checkRateLimit(
+    env.LOGIN_IP_LIMITER,
+    `login:${ip}`
+  );
+
+  if (ipLimit) return ipLimit;
+
   let body;
 
   try {
@@ -235,6 +281,16 @@ async function login(request, env) {
       erro: "E-mail ou senha inválidos."
     }, 400);
   }
+
+  // Limite individual por e-mail.
+  const emailHash = await sha256(email);
+
+  const emailLimit = await checkRateLimit(
+    env.LOGIN_EMAIL_LIMITER,
+    `login-email:${emailHash}`
+  );
+
+  if (emailLimit) return emailLimit;
 
   const account = await env.DB.prepare(
     `SELECT users.id, users.display_name, users.email,
@@ -352,7 +408,6 @@ export async function handleAuth(request, env) {
   const path = new URL(request.url).pathname;
 
   try {
-    // Bloqueia operações POST que não vierem do próprio site.
     if (request.method === "POST" && !isSameOrigin(request)) {
       return json({
         sucesso: false,
