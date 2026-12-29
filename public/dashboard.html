@@ -144,6 +144,11 @@
       cursor: pointer;
     }
 
+    .logout-button:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
     .user-name {
       color: #a997ff;
       font-weight: bold;
@@ -153,12 +158,6 @@
       color: #aab0c5;
       padding: 30px;
       text-align: center;
-    }
-
-    @media (min-width: 1000px) {
-      body.menu-collapsed .sidebar {
-        transform: translateX(-100%);
-      }
     }
   </style>
 </head>
@@ -172,23 +171,33 @@
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
         <div>YUMI<span>NEXUS</span></div>
-        <button class="menu-close" id="menu-close" aria-label="Fechar menu">×</button>
+        <button class="menu-close" id="menu-close"
+          aria-label="Fechar menu">×</button>
       </div>
 
       <span class="sidebar-label">PRINCIPAL</span>
-      <a href="/" >⌂ Início</a>
+      <a href="/">⌂ Início</a>
       <a href="/dashboard.html" class="active">▦ Dashboard</a>
 
       <span class="sidebar-label">ECOSSISTEMA</span>
-      <a href="/ai.html">✦ Yumi AI</a>
-      <span class="coming-soon">◈ Yumi Bot <span class="soon-tag">EM BREVE</span></span>
-      <span class="coming-soon">⚙ Yumi Automations <span class="soon-tag">EM BREVE</span></span>
-      <span class="coming-soon">▤ Yumi Projects <span class="soon-tag">EM BREVE</span></span>
+      <span class="coming-soon">
+        ◈ Yumi Bot <span class="soon-tag">EM BREVE</span>
+      </span>
+      <span class="coming-soon">
+        ⚙ Yumi Automations <span class="soon-tag">EM BREVE</span>
+      </span>
+      <span class="coming-soon">
+        ▤ Yumi Projects <span class="soon-tag">EM BREVE</span>
+      </span>
 
       <div id="admin-menu" hidden>
         <span class="sidebar-label">ADMINISTRAÇÃO</span>
-        <span class="coming-soon">♙ Gerenciar usuários <span class="soon-tag">EM BREVE</span></span>
-        <span class="coming-soon">⚿ Permissões <span class="soon-tag">EM BREVE</span></span>
+        <span class="coming-soon">
+          ♙ Gerenciar usuários <span class="soon-tag">EM BREVE</span>
+        </span>
+        <span class="coming-soon">
+          ⚿ Permissões <span class="soon-tag">EM BREVE</span>
+        </span>
       </div>
 
       <span class="sidebar-label">CONTA</span>
@@ -196,12 +205,8 @@
     </aside>
 
     <header class="topbar">
-      <button
-        class="menu-toggle"
-        id="menu-toggle"
-        aria-label="Abrir menu"
-        aria-expanded="false"
-      >☰</button>
+      <button class="menu-toggle" id="menu-toggle"
+        aria-label="Abrir menu" aria-expanded="false">☰</button>
 
       <a class="logo" href="/">YUMI<span>NEXUS</span></a>
 
@@ -218,7 +223,11 @@
         <p>Gerencie e acompanhe o ecossistema Nexus.</p>
 
         <div class="account-area">
-          <span>Olá, <span class="user-name" id="user-name">Usuário</span></span>
+          <span>
+            Olá,
+            <span class="user-name" id="user-name">Usuário</span>
+          </span>
+
           <button class="logout-button" id="logout-button">
             Sair da conta
           </button>
@@ -228,7 +237,9 @@
       <section class="about">
         <span class="tag">STATUS DO SISTEMA</span>
         <h2 id="system-status">Verificando...</h2>
-        <p id="system-message">Conectando ao servidor do Yumi Nexus.</p>
+        <p id="system-message">
+          Conectando ao servidor do Yumi Nexus.
+        </p>
       </section>
 
       <div class="section-heading" style="margin-top: 55px;">
@@ -314,10 +325,12 @@
         authStatus.hidden = true;
         dashboard.hidden = false;
 
-        carregarStatus();
-        carregarServicos();
+        await Promise.all([
+          carregarStatus(),
+          carregarServicos()
+        ]);
 
-      } catch (error) {
+      } catch {
         authStatus.textContent =
           "Não foi possível verificar sua sessão. Tente novamente.";
       }
@@ -328,15 +341,18 @@
       const message = document.getElementById("system-message");
 
       try {
-        const response = await fetch("/api/status");
+        const response = await fetch("/api/status", {
+          cache: "no-store"
+        });
+
         const data = await response.json();
 
-        status.textContent = data.status === "online"
+        status.textContent = response.ok && data.status === "online"
           ? "Sistema online"
           : "Sistema indisponível";
 
         message.textContent =
-          "Yumi Nexus versão " + data.versao;
+          "Yumi Nexus versão " + (data.versao || "indefinida");
 
       } catch {
         status.textContent = "Não foi possível verificar";
@@ -348,7 +364,10 @@
       const container = document.getElementById("services-list");
 
       try {
-        const response = await fetch("/api/services");
+        const response = await fetch("/api/services", {
+          cache: "no-store"
+        });
+
         const data = await response.json();
 
         if (!response.ok || !Array.isArray(data.servicos)) {
@@ -375,13 +394,15 @@
           "Atualizado em " + new Date().toLocaleString("pt-BR");
 
       } catch {
-        container.textContent = "Não foi possível carregar os serviços.";
+        container.textContent =
+          "Não foi possível carregar os serviços.";
       }
     }
 
     document.getElementById("logout-button")
       .addEventListener("click", async () => {
         const button = document.getElementById("logout-button");
+
         button.disabled = true;
         button.textContent = "Saindo...";
 
