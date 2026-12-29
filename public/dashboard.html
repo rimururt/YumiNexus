@@ -28,9 +28,7 @@
       gap: 18px;
     }
 
-    .topbar nav {
-      margin-left: auto;
-    }
+    .topbar nav { margin-left: auto; }
 
     .sidebar-overlay {
       position: fixed;
@@ -57,9 +55,7 @@
       overflow-y: auto;
     }
 
-    body.menu-open .sidebar {
-      transform: translateX(0);
-    }
+    body.menu-open .sidebar { transform: translateX(0); }
 
     body.menu-open .sidebar-overlay {
       opacity: 1;
@@ -75,9 +71,7 @@
       letter-spacing: 2px;
     }
 
-    .sidebar-brand span {
-      color: #a78bfa;
-    }
+    .sidebar-brand span { color: #a78bfa; }
 
     .menu-close {
       border: 0;
@@ -96,8 +90,7 @@
       letter-spacing: 1.5px;
     }
 
-    .sidebar a,
-    .sidebar .coming-soon {
+    .sidebar a {
       display: flex;
       align-items: center;
       gap: 12px;
@@ -113,17 +106,6 @@
     .sidebar a.active {
       color: white;
       background: #a78bfa22;
-    }
-
-    .sidebar .coming-soon {
-      color: #77748a;
-      cursor: default;
-    }
-
-    .soon-tag {
-      margin-left: auto;
-      font-size: 9px;
-      color: #a78bfa;
     }
 
     .account-area {
@@ -159,6 +141,39 @@
       padding: 30px;
       text-align: center;
     }
+
+    .module-card {
+      display: flex;
+      flex-direction: column;
+      min-height: 230px;
+    }
+
+    .module-status {
+      display: inline-block;
+      width: fit-content;
+      margin-top: auto;
+      padding-top: 15px;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: .5px;
+    }
+
+    .module-status.allowed { color: #86efac; }
+    .module-status.locked { color: #fca5a5; }
+
+    .module-id {
+      color: #a78bfa;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .error-message {
+      color: #fca5a5;
+      text-align: center;
+      padding: 20px;
+    }
   </style>
 </head>
 
@@ -180,24 +195,15 @@
       <a href="/dashboard.html" class="active">▦ Dashboard</a>
 
       <span class="sidebar-label">ECOSSISTEMA</span>
-      <span class="coming-soon">
-        ◈ Yumi Bot <span class="soon-tag">EM BREVE</span>
-      </span>
-      <span class="coming-soon">
-        ⚙ Yumi Automations <span class="soon-tag">EM BREVE</span>
-      </span>
-      <span class="coming-soon">
-        ▤ Yumi Projects <span class="soon-tag">EM BREVE</span>
-      </span>
+      <div id="sidebar-modules">
+        <p style="padding:12px;color:#89869f;font-size:13px;">
+          Carregando módulos...
+        </p>
+      </div>
 
       <div id="admin-menu" hidden>
         <span class="sidebar-label">ADMINISTRAÇÃO</span>
-        <span class="coming-soon">
-          ♙ Gerenciar usuários <span class="soon-tag">EM BREVE</span>
-        </span>
-        <span class="coming-soon">
-          ⚿ Permissões <span class="soon-tag">EM BREVE</span>
-        </span>
+        <a href="/dashboard.html">⚿ Permissões</a>
       </div>
 
       <span class="sidebar-label">CONTA</span>
@@ -242,16 +248,16 @@
         </p>
       </section>
 
-      <div class="section-heading" style="margin-top: 55px;">
+      <div class="section-heading" style="margin-top:55px;">
         <span class="tag">ECOSSISTEMA</span>
-        <h2>Seus serviços</h2>
-        <p>Informações carregadas diretamente do servidor.</p>
+        <h2>Seus módulos</h2>
+        <p>As permissões são consultadas diretamente no servidor.</p>
       </div>
 
-      <div class="cards" id="services-list">
+      <div class="cards" id="modules-list">
         <article class="product-card">
-          <h3>Carregando serviços...</h3>
-          <p>Aguarde enquanto buscamos os dados.</p>
+          <h3>Carregando módulos...</h3>
+          <p>Aguarde enquanto consultamos suas permissões.</p>
         </article>
       </div>
     </main>
@@ -282,11 +288,9 @@
     }
 
     menuToggle.addEventListener("click", () => {
-      if (document.body.classList.contains("menu-open")) {
-        fecharMenu();
-      } else {
-        abrirMenu();
-      }
+      document.body.classList.contains("menu-open")
+        ? fecharMenu()
+        : abrirMenu();
     });
 
     menuClose.addEventListener("click", fecharMenu);
@@ -303,7 +307,6 @@
     async function iniciarDashboard() {
       try {
         const response = await fetch("/api/auth/me", {
-          method: "GET",
           credentials: "same-origin",
           cache: "no-store"
         });
@@ -327,7 +330,7 @@
 
         await Promise.all([
           carregarStatus(),
-          carregarServicos()
+          carregarModulos()
         ]);
 
       } catch {
@@ -347,9 +350,10 @@
 
         const data = await response.json();
 
-        status.textContent = response.ok && data.status === "online"
-          ? "Sistema online"
-          : "Sistema indisponível";
+        status.textContent =
+          response.ok && data.status === "online"
+            ? "Sistema online"
+            : "Sistema indisponível";
 
         message.textContent =
           "Yumi Nexus versão " + (data.versao || "indefinida");
@@ -360,42 +364,87 @@
       }
     }
 
-    async function carregarServicos() {
-      const container = document.getElementById("services-list");
+    async function carregarModulos() {
+      const container = document.getElementById("modules-list");
+      const sidebar = document.getElementById("sidebar-modules");
 
       try {
-        const response = await fetch("/api/services", {
+        const response = await fetch("/api/modules", {
+          credentials: "same-origin",
           cache: "no-store"
         });
 
         const data = await response.json();
 
-        if (!response.ok || !Array.isArray(data.servicos)) {
-          throw new Error("Serviços indisponíveis.");
+        if (!response.ok || !data.sucesso ||
+            !Array.isArray(data.modulos)) {
+          throw new Error("Não foi possível consultar as permissões.");
         }
 
         container.replaceChildren();
+        sidebar.replaceChildren();
 
-        data.servicos.forEach(servico => {
+        if (data.modulos.length === 0) {
+          container.textContent = "Nenhum módulo disponível.";
+          return;
+        }
+
+        data.modulos.forEach(modulo => {
           const card = document.createElement("article");
-          card.className = "product-card";
+          card.className = "product-card module-card";
+
+          const identificador = document.createElement("div");
+          identificador.className = "module-id";
+          identificador.textContent = modulo.id;
 
           const titulo = document.createElement("h3");
-          titulo.textContent = servico.nome;
+          titulo.textContent = modulo.nome;
 
           const descricao = document.createElement("p");
-          descricao.textContent = servico.descricao;
+          descricao.textContent = modulo.descricao || "";
 
-          card.append(titulo, descricao);
+          const estado = document.createElement("span");
+          estado.className = "module-status " +
+            (modulo.acesso ? "allowed" : "locked");
+
+          estado.textContent = modulo.acesso
+            ? "✓ ACESSO LIBERADO"
+            : "🔒 ACESSO NÃO LIBERADO";
+
+          card.append(identificador, titulo, descricao, estado);
           container.appendChild(card);
+
+          if (modulo.acesso) {
+            const link = document.createElement("a");
+            link.href = "#";
+            link.textContent = "◈ " + modulo.nome;
+            link.addEventListener("click", event => {
+              event.preventDefault();
+            });
+            sidebar.appendChild(link);
+          }
         });
+
+        if (!sidebar.children.length) {
+          const aviso = document.createElement("p");
+          aviso.style.cssText =
+            "padding:12px;color:#89869f;font-size:13px;";
+          aviso.textContent = "Nenhum módulo liberado.";
+          sidebar.appendChild(aviso);
+        }
 
         document.getElementById("updated-at").textContent =
           "Atualizado em " + new Date().toLocaleString("pt-BR");
 
-      } catch {
-        container.textContent =
-          "Não foi possível carregar os serviços.";
+      } catch (error) {
+        container.replaceChildren();
+
+        const aviso = document.createElement("p");
+        aviso.className = "error-message";
+        aviso.textContent =
+          error.message || "Erro ao carregar os módulos.";
+
+        container.appendChild(aviso);
       }
     }
 
