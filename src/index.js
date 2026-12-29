@@ -42,7 +42,10 @@ function erroGemini(status) {
 
 async function chatWithAI(request, env) {
   if (request.method !== "POST") {
-    return json({ sucesso: false, erro: "Método não permitido." }, 405);
+    return json({
+      sucesso: false,
+      erro: "Método não permitido."
+    }, 405);
   }
 
   if (!env.GEMINI_API_KEY) {
@@ -113,7 +116,8 @@ async function chatWithAI(request, env) {
           generationConfig: {
             maxOutputTokens: 1024
           }
-        })
+        }),
+        signal: AbortSignal.timeout(20000)
       }
     );
 
@@ -154,12 +158,23 @@ async function chatWithAI(request, env) {
       resposta: texto
     });
 
-  } catch {
+  } catch (erro) {
+    if (
+      erro?.name === "TimeoutError" ||
+      erro?.name === "AbortError"
+    ) {
+      return json({
+        sucesso: false,
+        codigo: "GEMINI_TIMEOUT",
+        erro: "O Google demorou demais para responder. Tente novamente."
+      }, 504);
+    }
+
     return json({
       sucesso: false,
-      codigo: "SERVER_ERROR",
-      erro: "Falha de comunicação com o serviço de IA."
-    }, 500);
+      codigo: "GEMINI_CONNECTION",
+      erro: "Falha na comunicação com o serviço de IA."
+    }, 502);
   }
 }
 
