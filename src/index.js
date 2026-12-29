@@ -13,34 +13,15 @@ function json(data, status = 200) {
 
 function erroGemini(status) {
   const erros = {
-    400: "A solicitação enviada ao Gemini é inválida.",
-    401: "A chave da API não foi autorizada.",
-    403: "A API não permitiu esta solicitação.",
-    404: "O modelo solicitado não foi encontrado.",
-    429: "Limite de solicitações atingido. Tente novamente mais tarde.",
-    503: "O Gemini está com alta demanda. Tente novamente em instantes."
+    400: "Solicitação inválida.",
+    401: "Chave da API não autorizada.",
+    403: "Acesso à API não permitido.",
+    404: "Modelo não encontrado.",
+    429: "Limite de solicitações atingido.",
+    503: "Gemini temporariamente ocupado."
   };
 
-  return erros[status] || "Não foi possível obter uma resposta do Gemini.";
-}
-
-async function consultarGemini(modelo, payload, apiKey) {
-  const resposta = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(20000)
-    }
-  );
-
-  const dados = await resposta.json();
-
-  return { resposta, dados };
+  return erros[status] || "Erro ao consultar o Gemini.";
 }
 
 async function chatWithAI(request, env) {
@@ -51,8 +32,7 @@ async function chatWithAI(request, env) {
   if (!env.GEMINI_API_KEY) {
     return json({
       sucesso: false,
-      codigo: "API_KEY_MISSING",
-      erro: "A chave da API Gemini não está configurada."
+      erro: "Chave da API não configurada."
     }, 500);
   }
 
@@ -61,10 +41,7 @@ async function chatWithAI(request, env) {
   try {
     body = await request.json();
   } catch {
-    return json({
-      sucesso: false,
-      erro: "Corpo da solicitação inválido."
-    }, 400);
+    return json({ sucesso: false, erro: "JSON inválido." }, 400);
   }
 
   const mensagem = String(body.mensagem || "").trim();
@@ -72,20 +49,18 @@ async function chatWithAI(request, env) {
   if (!mensagem || mensagem.length > 4000) {
     return json({
       sucesso: false,
-      erro: "A mensagem deve ter entre 1 e 4000 caracteres."
+      erro: "Mensagem inválida. Use até 4000 caracteres."
     }, 400);
   }
 
   const payload = {
-    contents: [
-      {
-        role: "user",
-        parts: [{ text: mensagem }]
-      }
-    ],
+    contents: [{
+      role: "user",
+      parts: [{ text: mensagem }]
+    }],
     generationConfig: {
       temperature: 0.7,
-      maxOutputTokens: 2048
+      maxOutputTokens: 1024
     }
   };
 
@@ -95,58 +70,56 @@ async function chatWithAI(request, env) {
     const modelo = modelos[i];
 
     try {
-      const resultado = await consultarGemini(
-        modelo,
-        payload,
-        env.GEMINI_API_KEY
-      );
-
-      const { resposta, dados } = resultado;
-
-      if (resposta.ok) {
-        const texto = dados.candidates?.[0]?.content?.parts
-          ?.map(parte => parte.text || "")
-          .join("")
-          .trim();
-
-        if (!texto) {
-          return json({
-            sucesso: false,
-            codigo: "EMPTY_RESPONSE",
-            erro: "O Gemini retornou uma resposta vazia.",
-            modelo
-          }, 502);
+      const resposta = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:streamGenerateContent?alt=sse`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": env.GEMINI_API_KEY
+          },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(30000)
         }
-
-        return json({
-          sucesso: true,
-          resposta: texto,
-          modelo
-        });
-      }
+      );
 
       if (resposta.status === 503 && i === 0) {
         continue;
       }
 
-      return json({
-        sucesso: false,
-        codigo: resposta.status === 503
-          ? "GEMINI_BUSY"
-          : "GEMINI_ERROR",
-        erro: erroGemini(resposta.status),
-        status_google: resposta.status,
-        detalhe_google: dados.error?.message || "Sem detalhes adicionais.",
-        modelo
-      }, resposta.status >= 400 && resposta.status < 600
-        ? resposta.status
-        : 502);
+      if (!resposta.ok) {
+        let dados = {};
+
+        try {
+          dados = await resposta.json();
+        } catch {}
+
+        return json({
+          sucesso: false,
+          codigo: resposta.status === 503
+            ? "GEMINI_BUSY"
+            : "GEMINI_ERROR",
+          erro: erroGemini(resposta.status),
+          status_google: resposta.status,
+          detalhe_google: dados.error?.message || "",
+          modelo
+        }, resposta.status);
+      }
+
+      return new Response(resposta.body, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          "X-Accel-Buffering": "no"
+        }
+      });
 
     } catch (erro) {
       return json({
         sucesso: false,
         codigo: "GEMINI_CONNECTION_ERROR",
-        erro: "Não foi possível conectar ao Google Gemini.",
+        erro: "Falha na conexão com o Gemini.",
         detalhe_google: erro.message,
         modelo
       }, 502);
