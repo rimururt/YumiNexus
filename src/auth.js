@@ -1,4 +1,5 @@
 
+
 const SESSION_COOKIE = "__Host-yumi_session";
 const SESSION_DAYS = 30;
 const PBKDF2_ITERATIONS = 100000;
@@ -12,6 +13,19 @@ function json(data, status = 200, headers = {}) {
       ...headers
     }
   });
+}
+
+// Verifica se a requisição veio do próprio site.
+function isSameOrigin(request) {
+  const origin = request.headers.get("Origin");
+
+  if (!origin) return false;
+
+  try {
+    return origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
 }
 
 function hex(bytes) {
@@ -216,7 +230,10 @@ async function login(request, env) {
   const senha = String(body.senha || "");
 
   if (!email || !senha || senha.length > 128) {
-    return json({ sucesso: false, erro: "E-mail ou senha inválidos." }, 400);
+    return json({
+      sucesso: false,
+      erro: "E-mail ou senha inválidos."
+    }, 400);
   }
 
   const account = await env.DB.prepare(
@@ -335,6 +352,14 @@ export async function handleAuth(request, env) {
   const path = new URL(request.url).pathname;
 
   try {
+    // Bloqueia operações POST que não vierem do próprio site.
+    if (request.method === "POST" && !isSameOrigin(request)) {
+      return json({
+        sucesso: false,
+        erro: "Origem da requisição não autorizada."
+      }, 403);
+    }
+
     if (path === "/api/auth/register" && request.method === "POST") {
       return await register(request, env);
     }
@@ -355,6 +380,7 @@ export async function handleAuth(request, env) {
       sucesso: false,
       erro: "Rota não encontrada."
     }, 404);
+
   } catch {
     return json({
       sucesso: false,
