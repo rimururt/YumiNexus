@@ -10,7 +10,9 @@
   <link rel="stylesheet" href="/style.css">
 
   <style>
-    [hidden] { display: none !important; }
+    [hidden] {
+      display: none !important;
+    }
 
     .menu-toggle {
       width: 42px;
@@ -28,7 +30,9 @@
       gap: 18px;
     }
 
-    .topbar nav { margin-left: auto; }
+    .topbar nav {
+      margin-left: auto;
+    }
 
     .sidebar-overlay {
       position: fixed;
@@ -55,7 +59,9 @@
       overflow-y: auto;
     }
 
-    body.menu-open .sidebar { transform: translateX(0); }
+    body.menu-open .sidebar {
+      transform: translateX(0);
+    }
 
     body.menu-open .sidebar-overlay {
       opacity: 1;
@@ -71,7 +77,9 @@
       letter-spacing: 2px;
     }
 
-    .sidebar-brand span { color: #a78bfa; }
+    .sidebar-brand span {
+      color: #a78bfa;
+    }
 
     .menu-close {
       border: 0;
@@ -158,8 +166,13 @@
       letter-spacing: .5px;
     }
 
-    .module-status.allowed { color: #86efac; }
-    .module-status.locked { color: #fca5a5; }
+    .module-status.allowed {
+      color: #86efac;
+    }
+
+    .module-status.locked {
+      color: #fca5a5;
+    }
 
     .module-id {
       color: #a78bfa;
@@ -186,35 +199,31 @@
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
         <div>YUMI<span>NEXUS</span></div>
-        <button class="menu-close" id="menu-close"
-          aria-label="Fechar menu">×</button>
+
+        <button
+          class="menu-close"
+          id="menu-close"
+          aria-label="Fechar menu"
+        >×</button>
       </div>
 
       <span class="sidebar-label">PRINCIPAL</span>
+
       <a href="/">⌂ Início</a>
       <a href="/dashboard.html" class="active">▦ Dashboard</a>
-
-      <span class="sidebar-label">ECOSSISTEMA</span>
-      <div id="sidebar-modules">
-        <p style="padding:12px;color:#89869f;font-size:13px;">
-          Carregando módulos...
-        </p>
-      </div>
-
-      <div id="admin-menu" hidden>
-        <span class="sidebar-label">ADMINISTRAÇÃO</span>
-        <a href="/dashboard.html">⚿ Permissões</a>
-      </div>
-
-      <span class="sidebar-label">CONTA</span>
-      <a href="/dashboard.html">⚙ Configurações</a>
     </aside>
 
     <header class="topbar">
-      <button class="menu-toggle" id="menu-toggle"
-        aria-label="Abrir menu" aria-expanded="false">☰</button>
+      <button
+        class="menu-toggle"
+        id="menu-toggle"
+        aria-label="Abrir menu"
+        aria-expanded="false"
+      >☰</button>
 
-      <a class="logo" href="/">YUMI<span>NEXUS</span></a>
+      <a class="logo" href="/">
+        YUMI<span>NEXUS</span>
+      </a>
 
       <nav>
         <a class="top-link" href="/">Início</a>
@@ -225,7 +234,9 @@
     <main class="products">
       <div class="section-heading">
         <span class="tag">CENTRAL DE CONTROLE</span>
+
         <h2>Yumi Dashboard</h2>
+
         <p>Gerencie e acompanhe o ecossistema Nexus.</p>
 
         <div class="account-area">
@@ -242,7 +253,9 @@
 
       <section class="about">
         <span class="tag">STATUS DO SISTEMA</span>
+
         <h2 id="system-status">Verificando...</h2>
+
         <p id="system-message">
           Conectando ao servidor do Yumi Nexus.
         </p>
@@ -250,8 +263,12 @@
 
       <div class="section-heading" style="margin-top:55px;">
         <span class="tag">ECOSSISTEMA</span>
+
         <h2>Seus módulos</h2>
-        <p>As permissões são consultadas diretamente no servidor.</p>
+
+        <p>
+          As permissões são consultadas diretamente no servidor.
+        </p>
       </div>
 
       <div class="cards" id="modules-list">
@@ -301,7 +318,9 @@
     });
 
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape") fecharMenu();
+      if (event.key === "Escape") {
+        fecharMenu();
+      }
     });
 
     async function iniciarDashboard() {
@@ -320,10 +339,6 @@
 
         document.getElementById("user-name").textContent =
           data.usuario.nome;
-
-        if (data.usuario.cargo === "founder") {
-          document.getElementById("admin-menu").hidden = false;
-        }
 
         authStatus.hidden = true;
         dashboard.hidden = false;
@@ -366,7 +381,6 @@
 
     async function carregarModulos() {
       const container = document.getElementById("modules-list");
-      const sidebar = document.getElementById("sidebar-modules");
 
       try {
         const response = await fetch("/api/modules", {
@@ -376,13 +390,17 @@
 
         const data = await response.json();
 
-        if (!response.ok || !data.sucesso ||
-            !Array.isArray(data.modulos)) {
-          throw new Error("Não foi possível consultar as permissões.");
+        if (
+          !response.ok ||
+          !data.sucesso ||
+          !Array.isArray(data.modulos)
+        ) {
+          throw new Error(
+            "Não foi possível consultar as permissões."
+          );
         }
 
         container.replaceChildren();
-        sidebar.replaceChildren();
 
         if (data.modulos.length === 0) {
           container.textContent = "Nenhum módulo disponível.";
@@ -404,37 +422,27 @@
           descricao.textContent = modulo.descricao || "";
 
           const estado = document.createElement("span");
-          estado.className = "module-status " +
+          estado.className =
+            "module-status " +
             (modulo.acesso ? "allowed" : "locked");
 
           estado.textContent = modulo.acesso
             ? "✓ ACESSO LIBERADO"
             : "🔒 ACESSO NÃO LIBERADO";
 
-          card.append(identificador, titulo, descricao, estado);
-          container.appendChild(card);
+          card.append(
+            identificador,
+            titulo,
+            descricao,
+            estado
+          );
 
-          if (modulo.acesso) {
-            const link = document.createElement("a");
-            link.href = "#";
-            link.textContent = "◈ " + modulo.nome;
-            link.addEventListener("click", event => {
-              event.preventDefault();
-            });
-            sidebar.appendChild(link);
-          }
+          container.appendChild(card);
         });
 
-        if (!sidebar.children.length) {
-          const aviso = document.createElement("p");
-          aviso.style.cssText =
-            "padding:12px;color:#89869f;font-size:13px;";
-          aviso.textContent = "Nenhum módulo liberado.";
-          sidebar.appendChild(aviso);
-        }
-
         document.getElementById("updated-at").textContent =
-          "Atualizado em " + new Date().toLocaleString("pt-BR");
+          "Atualizado em " +
+          new Date().toLocaleString("pt-BR");
 
       } catch (error) {
         container.replaceChildren();
