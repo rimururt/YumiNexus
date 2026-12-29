@@ -1,0 +1,468 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b14">
+  <title>Permissões | Yumi Nexus</title>
+  <link rel="stylesheet" href="/style.css">
+
+  <style>
+    [hidden] { display: none !important; }
+
+    .admin-container {
+      width: min(100% - 32px, 1050px);
+      margin: 55px auto;
+    }
+
+    .admin-heading {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+
+    .admin-heading h1 {
+      margin: 12px 0;
+    }
+
+    .admin-panel {
+      padding: 25px;
+      border: 1px solid #ffffff18;
+      border-radius: 15px;
+      background: #151522;
+      margin-bottom: 25px;
+    }
+
+    .admin-panel h2 {
+      margin-top: 0;
+    }
+
+    .admin-form {
+      display: grid;
+      gap: 18px;
+    }
+
+    .admin-form label {
+      display: grid;
+      gap: 8px;
+      color: #c7c3d8;
+      font-size: 13px;
+    }
+
+    .admin-form select,
+    .admin-form input {
+      width: 100%;
+      padding: 13px;
+      color: white;
+      background: #0b0b14;
+      border: 1px solid #ffffff25;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .admin-form select:focus,
+    .admin-form input:focus {
+      border-color: #a78bfa;
+    }
+
+    .admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .admin-button {
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      color: white;
+      font-weight: bold;
+    }
+
+    .grant-button {
+      background: #6750d8;
+    }
+
+    .revoke-button {
+      background: #9b354b;
+    }
+
+    .admin-button:disabled {
+      opacity: .5;
+      cursor: wait;
+    }
+
+    .admin-message {
+      padding: 13px;
+      border-radius: 8px;
+      margin-top: 15px;
+      background: #ffffff0c;
+      color: #c7c3d8;
+    }
+
+    .access-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .access-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      padding: 16px;
+      border-radius: 10px;
+      background: #0b0b14;
+      border: 1px solid #ffffff12;
+    }
+
+    .access-item h3 {
+      margin: 0 0 5px;
+      font-size: 15px;
+    }
+
+    .access-item p {
+      margin: 0;
+      color: #9995ae;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .access-state {
+      font-size: 11px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .state-active {
+      color: #86efac;
+    }
+
+    .state-inactive {
+      color: #fca5a5;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-bottom: 20px;
+      color: #b7a5ff;
+      text-decoration: none;
+    }
+
+    @media (max-width: 600px) {
+      .admin-panel { padding: 18px; }
+
+      .access-item {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .admin-actions {
+        flex-direction: column;
+      }
+
+      .admin-button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="admin-container">
+    <a class="back-link" href="/dashboard.html">← Voltar ao Dashboard</a>
+
+    <header class="admin-heading">
+      <span class="tag">YUMI STUDIO · ADMINISTRAÇÃO</span>
+      <h1>Central de Permissões</h1>
+      <p>Gerencie o acesso dos usuários aos módulos do Yumi Nexus.</p>
+    </header>
+
+    <section class="admin-panel">
+      <h2>Conceder ou revogar acesso</h2>
+
+      <form class="admin-form" id="permission-form">
+        <label>
+          Usuário
+          <select id="user-select" required>
+            <option value="">Carregando usuários...</option>
+          </select>
+        </label>
+
+        <label>
+          Módulo
+          <select id="module-select" required>
+            <option value="">Carregando módulos...</option>
+          </select>
+        </label>
+
+        <label>
+          Expiração (opcional)
+          <input
+            type="datetime-local"
+            id="expiration"
+          >
+        </label>
+
+        <div class="admin-actions">
+          <button
+            class="admin-button grant-button"
+            type="button"
+            id="grant-button"
+          >
+            Liberar acesso
+          </button>
+
+          <button
+            class="admin-button revoke-button"
+            type="button"
+            id="revoke-button"
+          >
+            Revogar acesso
+          </button>
+        </div>
+      </form>
+
+      <div
+        class="admin-message"
+        id="message"
+        role="status"
+        aria-live="polite"
+      >
+        Carregando dados...
+      </div>
+    </section>
+
+    <section class="admin-panel">
+      <h2>Permissões cadastradas</h2>
+      <p>Estado atual dos acessos de cada usuário.</p>
+
+      <div class="access-list" id="access-list">
+        Carregando permissões...
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API = "/api/admin/modules/access";
+
+    const userSelect = document.getElementById("user-select");
+    const moduleSelect = document.getElementById("module-select");
+    const expiration = document.getElementById("expiration");
+    const message = document.getElementById("message");
+    const accessList = document.getElementById("access-list");
+
+    let dados = {
+      usuarios: [],
+      modulos: [],
+      acessos: []
+    };
+
+    function mostrarMensagem(texto) {
+      message.textContent = texto;
+    }
+
+    function formatarData(timestamp) {
+      if (!timestamp) return "Sem expiração";
+
+      return new Date(timestamp * 1000).toLocaleString("pt-BR");
+    }
+
+    async function carregarDados() {
+      try {
+        const response = await fetch(API, {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+
+        const result = await response.json();
+
+        if (response.status === 401) {
+          window.location.replace("/login.html");
+          return;
+        }
+
+        if (response.status === 403) {
+          mostrarMensagem("Acesso restrito aos fundadores.");
+          return;
+        }
+
+        if (!response.ok || !result.sucesso) {
+          throw new Error(result.erro || "Erro ao carregar dados.");
+        }
+
+        dados = result;
+
+        preencherUsuarios();
+        preencherModulos();
+        renderizarAcessos();
+
+        mostrarMensagem(
+          "Dados carregados. Selecione um usuário e um módulo."
+        );
+
+      } catch (error) {
+        mostrarMensagem(error.message);
+      }
+    }
+
+    function preencherUsuarios() {
+      userSelect.replaceChildren();
+
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Selecione um usuário";
+      userSelect.appendChild(placeholder);
+
+      dados.usuarios.forEach(usuario => {
+        const option = document.createElement("option");
+        option.value = usuario.id;
+        option.textContent =
+          usuario.nome + " — " + usuario.email;
+        userSelect.appendChild(option);
+      });
+    }
+
+    function preencherModulos() {
+      moduleSelect.replaceChildren();
+
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Selecione um módulo";
+      moduleSelect.appendChild(placeholder);
+
+      dados.modulos.forEach(modulo => {
+        const option = document.createElement("option");
+        option.value = modulo.id;
+        option.textContent = modulo.nome;
+        moduleSelect.appendChild(option);
+      });
+    }
+
+    function renderizarAcessos() {
+      accessList.replaceChildren();
+
+      dados.usuarios.forEach(usuario => {
+        dados.modulos.forEach(modulo => {
+          const acesso = dados.acessos.find(item =>
+            item.usuario_id === usuario.id &&
+            item.modulo_id === modulo.id
+          );
+
+          const ativo = acesso?.ativo === true;
+
+          const item = document.createElement("article");
+          item.className = "access-item";
+
+          const info = document.createElement("div");
+
+          const titulo = document.createElement("h3");
+          titulo.textContent = usuario.nome + " · " + modulo.nome;
+
+          const detalhe = document.createElement("p");
+          detalhe.textContent =
+            usuario.email + " · " +
+            (ativo
+              ? "Expira: " + formatarData(acesso.expira_em)
+              : "Sem acesso ativo");
+
+          info.append(titulo, detalhe);
+
+          const estado = document.createElement("span");
+          estado.className =
+            "access-state " +
+            (ativo ? "state-active" : "state-inactive");
+
+          estado.textContent = ativo
+            ? "ACESSO LIBERADO"
+            : "SEM ACESSO";
+
+          item.append(info, estado);
+          accessList.appendChild(item);
+        });
+      });
+
+      if (!dados.usuarios.length || !dados.modulos.length) {
+        accessList.textContent = "Nenhum registro disponível.";
+      }
+    }
+
+    async function alterarAcesso(ativo) {
+      const userId = userSelect.value;
+      const moduleId = moduleSelect.value;
+
+      if (!userId || !moduleId) {
+        mostrarMensagem("Selecione um usuário e um módulo.");
+        return;
+      }
+
+      let expiresAt = null;
+
+      if (ativo && expiration.value) {
+        const date = new Date(expiration.value);
+
+        if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
+          mostrarMensagem("Escolha uma data futura válida.");
+          return;
+        }
+
+        expiresAt = Math.floor(date.getTime() / 1000);
+      }
+
+      const grantButton = document.getElementById("grant-button");
+      const revokeButton = document.getElementById("revoke-button");
+
+      grantButton.disabled = true;
+      revokeButton.disabled = true;
+
+      mostrarMensagem("Salvando alteração...");
+
+      try {
+        const response = await fetch(API, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            user_id: userId,
+            module_id: moduleId,
+            active: ativo,
+            expires_at: expiresAt
+          })
+        });
+
+        const result = await response.json();
+
+        if (response.status === 401) {
+          window.location.replace("/login.html");
+          return;
+        }
+
+        if (!response.ok || !result.sucesso) {
+          throw new Error(result.erro || "Não foi possível salvar.");
+        }
+
+        mostrarMensagem(result.mensagem);
+        await carregarDados();
+
+      } catch (error) {
+        mostrarMensagem(error.message);
+      } finally {
+        grantButton.disabled = false;
+        revokeButton.disabled = false;
+      }
+    }
+
+    document.getElementById("grant-button")
+      .addEventListener("click", () => alterarAcesso(true));
+
+    document.getElementById("revoke-button")
+      .addEventListener("click", () => alterarAcesso(false));
+
+    carregarDados();
+  </script>
+</body>
+</html>
