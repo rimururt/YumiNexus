@@ -1,6 +1,7 @@
 
 import { handleAuth } from "./auth.js";
 import { getAuthenticatedUser } from "./security.js";
+import { handleModuleAdmin } from "./module-admin.js";
 
 const MODEL_PRIMARY = "gemini-3.8-flash";
 const MODEL_FALLBACK = "gemini-3.5-flash-lite";
@@ -214,7 +215,7 @@ export default {
       return handleAuth(request, env);
     }
 
-    // ROTA PRIVADA: DADOS DA CONTA
+    // DADOS DA CONTA
     if (url.pathname === "/api/account") {
       if (request.method !== "GET") {
         return json({
@@ -240,7 +241,7 @@ export default {
       });
     }
 
-    // MÓDULOS E PERMISSÕES DO USUÁRIO
+    // MÓDULOS E PERMISSÕES
     if (url.pathname === "/api/modules") {
       if (request.method !== "GET") {
         return json({
@@ -288,6 +289,11 @@ export default {
           acesso: module.has_access === 1
         }))
       });
+    }
+
+    // ADMINISTRAÇÃO DE PERMISSÕES
+    if (url.pathname === "/api/admin/modules/access") {
+      return handleModuleAdmin(request, env);
     }
 
     // STATUS PÚBLICO
