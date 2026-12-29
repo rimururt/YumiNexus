@@ -7,10 +7,8 @@ const sendButton = document.getElementById("send-button");
 
 function adicionarMensagem(texto, tipo) {
   const mensagem = document.createElement("div");
-
   mensagem.className = `message ${tipo}`;
   mensagem.textContent = texto;
-
   messages.appendChild(mensagem);
   messages.scrollTop = messages.scrollHeight;
 }
@@ -27,7 +25,6 @@ form.addEventListener("submit", async (event) => {
   input.value = "";
   input.disabled = true;
   sendButton.disabled = true;
-
   status.textContent = "Enviando mensagem...";
 
   try {
@@ -36,19 +33,28 @@ form.addEventListener("submit", async (event) => {
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({
-        mensagem: texto
-      })
+      body: JSON.stringify({ mensagem: texto })
     });
 
     const dados = await resposta.json();
 
     if (!resposta.ok || !dados.sucesso) {
-      throw new Error(dados.erro || "Não foi possível obter uma resposta.");
+      const detalhes = [
+        dados.codigo,
+        dados.status_google
+          ? `HTTP Google: ${dados.status_google}`
+          : null,
+        dados.detalhe_google
+      ].filter(Boolean).join(" | ");
+
+      throw new Error(
+        detalhes || dados.erro || "Erro desconhecido."
+      );
     }
 
     adicionarMensagem(dados.resposta, "assistant");
     status.textContent = "Resposta recebida.";
+
   } catch (erro) {
     adicionarMensagem(
       "Não consegui responder agora. Verifique a conexão e tente novamente.",
@@ -56,6 +62,7 @@ form.addEventListener("submit", async (event) => {
     );
 
     status.textContent = erro.message;
+
   } finally {
     input.disabled = false;
     sendButton.disabled = false;
