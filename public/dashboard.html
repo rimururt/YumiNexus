@@ -5,61 +5,51 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0b0b14">
+  <meta name="description" content="Central de serviços do Yumi Nexus.">
   <title>Dashboard | Yumi Nexus</title>
   <link rel="stylesheet" href="style.css">
+  <script src="dashboard.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <a class="logo" href="/">YUMI<span>NEXUS</span></a>
-    <a class="top-link" href="/">Voltar ao início</a>
+    <nav>
+      <a class="top-link" href="/">Início</a>
+      <a class="top-link" href="/dashboard.html">Dashboard</a>
+    </nav>
   </header>
 
   <main class="products">
     <div class="section-heading">
       <span class="tag">CENTRAL DE CONTROLE</span>
       <h2>Yumi Dashboard</h2>
-      <p>Bem-vindo à central de serviços do Yumi Nexus.</p>
-    </div>
-
-    <div class="cards">
-      <article class="product-card">
-        <div class="product-icon">🤖</div>
-        <h3>Yumi Bot</h3>
-        <p>Gerenciamento de bots e automações para Discord.</p>
-        <span class="status">EM DESENVOLVIMENTO</span>
-      </article>
-
-      <article class="product-card">
-        <div class="product-icon">✦</div>
-        <h3>Yumi AI</h3>
-        <p>Assistente inteligente para perguntas e tarefas.</p>
-        <span class="status">EM DESENVOLVIMENTO</span>
-      </article>
-
-      <article class="product-card">
-        <div class="product-icon">◈</div>
-        <h3>Serviços</h3>
-        <p>Central de acompanhamento dos serviços Nexus.</p>
-        <span class="status">EM DESENVOLVIMENTO</span>
-      </article>
+      <p>Gerencie e acompanhe o ecossistema Nexus.</p>
     </div>
 
     <section class="about">
-      <span class="tag">SISTEMA</span>
-      <h2>Central do Yumi Nexus</h2>
-      <p>
-        Este painel será o ponto central para acompanhar e administrar
-        os recursos da plataforma.
-      </p>
-      <p style="margin-top: 15px;">
-        <a class="primary-button" href="/">Página inicial</a>
-      </p>
+      <span class="tag">STATUS DO SISTEMA</span>
+      <h2 id="system-status">Verificando...</h2>
+      <p id="system-message">Conectando ao servidor do Yumi Nexus.</p>
     </section>
+
+    <div class="section-heading" style="margin-top: 55px;">
+      <span class="tag">ECOSSISTEMA</span>
+      <h2>Seus serviços</h2>
+      <p>Informações carregadas diretamente do servidor.</p>
+    </div>
+
+    <div class="cards" id="services-list">
+      <article class="product-card">
+        <h3>Carregando serviços...</h3>
+        <p>Aguarde enquanto buscamos os dados.</p>
+      </article>
+    </div>
   </main>
 
   <footer>
     <strong>YUMI NEXUS</strong>
     <p>Yumi Studio · Central de controle</p>
+    <span id="updated-at">Aguardando dados...</span>
   </footer>
 </body>
 </html>
