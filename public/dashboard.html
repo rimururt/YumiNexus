@@ -7,49 +7,200 @@
   <meta name="theme-color" content="#0b0b14">
   <meta name="description" content="Central de serviços do Yumi Nexus.">
   <title>Dashboard | Yumi Nexus</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="dashboard.js" defer></script>
+  <link rel="stylesheet" href="/style.css">
+
+  <style>
+    .account-area {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .logout-button {
+      border: 1px solid #8065f5;
+      background: transparent;
+      color: white;
+      padding: 10px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .user-name {
+      color: #a997ff;
+      font-weight: bold;
+    }
+
+    #auth-status {
+      color: #aab0c5;
+      padding: 30px;
+      text-align: center;
+    }
+  </style>
 </head>
+
 <body>
-  <header class="topbar">
-    <a class="logo" href="/">YUMI<span>NEXUS</span></a>
-    <nav>
-      <a class="top-link" href="/">Início</a>
-      <a class="top-link" href="/dashboard.html">Dashboard</a>
-    </nav>
-  </header>
+  <div id="auth-status">Verificando sua sessão...</div>
 
-  <main class="products">
-    <div class="section-heading">
-      <span class="tag">CENTRAL DE CONTROLE</span>
-      <h2>Yumi Dashboard</h2>
-      <p>Gerencie e acompanhe o ecossistema Nexus.</p>
-    </div>
+  <div id="dashboard" hidden>
+    <header class="topbar">
+      <a class="logo" href="/">YUMI<span>NEXUS</span></a>
 
-    <section class="about">
-      <span class="tag">STATUS DO SISTEMA</span>
-      <h2 id="system-status">Verificando...</h2>
-      <p id="system-message">Conectando ao servidor do Yumi Nexus.</p>
-    </section>
+      <nav>
+        <a class="top-link" href="/">Início</a>
+        <a class="top-link" href="/dashboard.html">Dashboard</a>
+      </nav>
+    </header>
 
-    <div class="section-heading" style="margin-top: 55px;">
-      <span class="tag">ECOSSISTEMA</span>
-      <h2>Seus serviços</h2>
-      <p>Informações carregadas diretamente do servidor.</p>
-    </div>
+    <main class="products">
+      <div class="section-heading">
+        <span class="tag">CENTRAL DE CONTROLE</span>
+        <h2>Yumi Dashboard</h2>
+        <p>Gerencie e acompanhe o ecossistema Nexus.</p>
 
-    <div class="cards" id="services-list">
-      <article class="product-card">
-        <h3>Carregando serviços...</h3>
-        <p>Aguarde enquanto buscamos os dados.</p>
-      </article>
-    </div>
-  </main>
+        <div class="account-area">
+          <span>Olá, <span class="user-name" id="user-name">Usuário</span></span>
+          <button class="logout-button" id="logout-button">
+            Sair da conta
+          </button>
+        </div>
+      </div>
 
-  <footer>
-    <strong>YUMI NEXUS</strong>
-    <p>Yumi Studio · Central de controle</p>
-    <span id="updated-at">Aguardando dados...</span>
-  </footer>
+      <section class="about">
+        <span class="tag">STATUS DO SISTEMA</span>
+        <h2 id="system-status">Verificando...</h2>
+        <p id="system-message">Conectando ao servidor do Yumi Nexus.</p>
+      </section>
+
+      <div class="section-heading" style="margin-top: 55px;">
+        <span class="tag">ECOSSISTEMA</span>
+        <h2>Seus serviços</h2>
+        <p>Informações carregadas diretamente do servidor.</p>
+      </div>
+
+      <div class="cards" id="services-list">
+        <article class="product-card">
+          <h3>Carregando serviços...</h3>
+          <p>Aguarde enquanto buscamos os dados.</p>
+        </article>
+      </div>
+    </main>
+
+    <footer>
+      <strong>YUMI NEXUS</strong>
+      <p>Yumi Studio · Central de controle</p>
+      <span id="updated-at">Aguardando dados...</span>
+    </footer>
+  </div>
+
+  <script>
+    const authStatus = document.getElementById("auth-status");
+    const dashboard = document.getElementById("dashboard");
+
+    async function iniciarDashboard() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.sucesso || !data.usuario) {
+          window.location.replace("/login.html");
+          return;
+        }
+
+        document.getElementById("user-name").textContent =
+          data.usuario.nome;
+
+        authStatus.hidden = true;
+        dashboard.hidden = false;
+
+        carregarStatus();
+        carregarServicos();
+
+      } catch (error) {
+        authStatus.textContent =
+          "Não foi possível verificar sua sessão. Tente novamente.";
+      }
+    }
+
+    async function carregarStatus() {
+      const status = document.getElementById("system-status");
+      const message = document.getElementById("system-message");
+
+      try {
+        const response = await fetch("/api/status");
+        const data = await response.json();
+
+        status.textContent = data.status === "online"
+          ? "Sistema online"
+          : "Sistema indisponível";
+
+        message.textContent =
+          "Yumi Nexus versão " + data.versao;
+
+      } catch {
+        status.textContent = "Não foi possível verificar";
+        message.textContent = "Falha ao consultar o servidor.";
+      }
+    }
+
+    async function carregarServicos() {
+      const container = document.getElementById("services-list");
+
+      try {
+        const response = await fetch("/api/services");
+        const data = await response.json();
+
+        if (!response.ok || !Array.isArray(data.servicos)) {
+          throw new Error("Serviços indisponíveis.");
+        }
+
+        container.replaceChildren();
+
+        data.servicos.forEach(servico => {
+          const card = document.createElement("article");
+          card.className = "product-card";
+
+          const titulo = document.createElement("h3");
+          titulo.textContent = servico.nome;
+
+          const descricao = document.createElement("p");
+          descricao.textContent = servico.descricao;
+
+          card.append(titulo, descricao);
+          container.appendChild(card);
+        });
+
+        document.getElementById("updated-at").textContent =
+          "Atualizado em " + new Date().toLocaleString("pt-BR");
+
+      } catch {
+        container.textContent = "Não foi possível carregar os serviços.";
+      }
+    }
+
+    document.getElementById("logout-button")
+      .addEventListener("click", async () => {
+        const button = document.getElementById("logout-button");
+        button.disabled = true;
+        button.textContent = "Saindo...";
+
+        try {
+          await fetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "same-origin"
+          });
+        } finally {
+          window.location.replace("/login.html");
+        }
+      });
+
+    iniciarDashboard();
+  </script>
 </body>
 </html>
