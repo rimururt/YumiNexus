@@ -10,9 +10,126 @@
   <link rel="stylesheet" href="/style.css">
 
   <style>
+    [hidden] { display: none !important; }
+
+    .menu-toggle {
+      width: 42px;
+      height: 42px;
+      border: 1px solid #ffffff20;
+      border-radius: 9px;
+      background: #151522;
+      color: white;
+      font-size: 23px;
+      cursor: pointer;
+    }
+
+    .topbar {
+      justify-content: flex-start;
+      gap: 18px;
+    }
+
+    .topbar nav {
+      margin-left: auto;
+    }
+
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: #0009;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s;
+    }
+
+    .sidebar {
+      position: fixed;
+      z-index: 100;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 270px;
+      padding: 25px 18px;
+      background: #11111e;
+      border-right: 1px solid #ffffff15;
+      transform: translateX(-100%);
+      transition: transform .25s ease;
+      overflow-y: auto;
+    }
+
+    body.menu-open .sidebar {
+      transform: translateX(0);
+    }
+
+    body.menu-open .sidebar-overlay {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 35px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+
+    .sidebar-brand span {
+      color: #a78bfa;
+    }
+
+    .menu-close {
+      border: 0;
+      background: transparent;
+      color: white;
+      font-size: 25px;
+      cursor: pointer;
+    }
+
+    .sidebar-label {
+      display: block;
+      margin: 22px 10px 9px;
+      color: #89869f;
+      font-size: 10px;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+    }
+
+    .sidebar a,
+    .sidebar .coming-soon {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      margin: 4px 0;
+      border-radius: 8px;
+      color: #c7c3d8;
+      font-size: 14px;
+      text-decoration: none;
+    }
+
+    .sidebar a:hover,
+    .sidebar a.active {
+      color: white;
+      background: #a78bfa22;
+    }
+
+    .sidebar .coming-soon {
+      color: #77748a;
+      cursor: default;
+    }
+
+    .soon-tag {
+      margin-left: auto;
+      font-size: 9px;
+      color: #a78bfa;
+    }
+
     .account-area {
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 14px;
       flex-wrap: wrap;
       margin-top: 20px;
@@ -37,6 +154,12 @@
       padding: 30px;
       text-align: center;
     }
+
+    @media (min-width: 1000px) {
+      body.menu-collapsed .sidebar {
+        transform: translateX(-100%);
+      }
+    }
   </style>
 </head>
 
@@ -44,7 +167,42 @@
   <div id="auth-status">Verificando sua sessão...</div>
 
   <div id="dashboard" hidden>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div>YUMI<span>NEXUS</span></div>
+        <button class="menu-close" id="menu-close" aria-label="Fechar menu">×</button>
+      </div>
+
+      <span class="sidebar-label">PRINCIPAL</span>
+      <a href="/" >⌂ Início</a>
+      <a href="/dashboard.html" class="active">▦ Dashboard</a>
+
+      <span class="sidebar-label">ECOSSISTEMA</span>
+      <a href="/ai.html">✦ Yumi AI</a>
+      <span class="coming-soon">◈ Yumi Bot <span class="soon-tag">EM BREVE</span></span>
+      <span class="coming-soon">⚙ Yumi Automations <span class="soon-tag">EM BREVE</span></span>
+      <span class="coming-soon">▤ Yumi Projects <span class="soon-tag">EM BREVE</span></span>
+
+      <div id="admin-menu" hidden>
+        <span class="sidebar-label">ADMINISTRAÇÃO</span>
+        <span class="coming-soon">♙ Gerenciar usuários <span class="soon-tag">EM BREVE</span></span>
+        <span class="coming-soon">⚿ Permissões <span class="soon-tag">EM BREVE</span></span>
+      </div>
+
+      <span class="sidebar-label">CONTA</span>
+      <a href="/dashboard.html">⚙ Configurações</a>
+    </aside>
+
     <header class="topbar">
+      <button
+        class="menu-toggle"
+        id="menu-toggle"
+        aria-label="Abrir menu"
+        aria-expanded="false"
+      >☰</button>
+
       <a class="logo" href="/">YUMI<span>NEXUS</span></a>
 
       <nav>
@@ -98,6 +256,39 @@
     const authStatus = document.getElementById("auth-status");
     const dashboard = document.getElementById("dashboard");
 
+    const menuToggle = document.getElementById("menu-toggle");
+    const menuClose = document.getElementById("menu-close");
+    const overlay = document.getElementById("sidebar-overlay");
+
+    function abrirMenu() {
+      document.body.classList.add("menu-open");
+      menuToggle.setAttribute("aria-expanded", "true");
+    }
+
+    function fecharMenu() {
+      document.body.classList.remove("menu-open");
+      menuToggle.setAttribute("aria-expanded", "false");
+    }
+
+    menuToggle.addEventListener("click", () => {
+      if (document.body.classList.contains("menu-open")) {
+        fecharMenu();
+      } else {
+        abrirMenu();
+      }
+    });
+
+    menuClose.addEventListener("click", fecharMenu);
+    overlay.addEventListener("click", fecharMenu);
+
+    document.querySelectorAll(".sidebar a").forEach(link => {
+      link.addEventListener("click", fecharMenu);
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") fecharMenu();
+    });
+
     async function iniciarDashboard() {
       try {
         const response = await fetch("/api/auth/me", {
@@ -115,6 +306,10 @@
 
         document.getElementById("user-name").textContent =
           data.usuario.nome;
+
+        if (data.usuario.cargo === "founder") {
+          document.getElementById("admin-menu").hidden = false;
+        }
 
         authStatus.hidden = true;
         dashboard.hidden = false;
