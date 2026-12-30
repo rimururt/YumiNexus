@@ -2,6 +2,8 @@
 async function verificarSistema() {
   const indicador = document.getElementById("api-status");
 
+  if (!indicador) return;
+
   try {
     const resposta = await fetch("/api/status");
     const dados = await resposta.json();
