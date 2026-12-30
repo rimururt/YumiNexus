@@ -2,6 +2,7 @@
 import { handleAuth } from "./auth.js";
 import { getAuthenticatedUser } from "./security.js";
 import { handleModuleAdmin } from "./module-admin.js";
+import { handleAvatar } from "./avatar.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -129,6 +130,14 @@ export default {
 
     if (url.pathname.startsWith("/api/auth/")) {
       return handleAuth(request, env);
+    }
+
+    // FOTO DE PERFIL
+    if (url.pathname === "/api/account/avatar") {
+      const auth = await requireUser(request, env);
+      if (!auth.autorizado) return auth.response;
+
+      return handleAvatar(request, env, auth.user);
     }
 
     // DADOS DA CONTA
