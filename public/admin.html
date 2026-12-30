@@ -16,16 +16,13 @@
   <main class="admin-dashboard" id="admin-dashboard" hidden>
 
     <header class="admin-header">
-      <a href="/dashboard.html" class="admin-back">
-        ← Dashboard
-      </a>
+      <a href="/dashboard.html" class="admin-back">← Dashboard</a>
 
       <div class="admin-user">
         <div class="admin-avatar">
           <span id="admin-avatar-placeholder">YN</span>
           <img id="admin-avatar-image" alt="Foto de perfil" hidden>
         </div>
-
         <span id="admin-user-name">Carregando...</span>
       </div>
     </header>
@@ -51,6 +48,48 @@
     </section>
 
     <section class="admin-section">
+      <div class="admin-section-heading">
+        <div>
+          <h2>Estatísticas da plataforma</h2>
+          <p>Dados consultados diretamente no banco de dados.</p>
+        </div>
+        <button type="button" id="refresh-stats" class="admin-refresh">
+          Atualizar
+        </button>
+      </div>
+
+      <div class="admin-stats-grid">
+        <article class="admin-stat-card">
+          <span class="admin-stat-icon">👥</span>
+          <span class="admin-stat-label">Usuários cadastrados</span>
+          <strong id="stat-users">—</strong>
+        </article>
+
+        <article class="admin-stat-card">
+          <span class="admin-stat-icon">✓</span>
+          <span class="admin-stat-label">Usuários ativos</span>
+          <strong id="stat-active-users">—</strong>
+        </article>
+
+        <article class="admin-stat-card">
+          <span class="admin-stat-icon">▦</span>
+          <span class="admin-stat-label">Módulos ativos</span>
+          <strong id="stat-modules">—</strong>
+        </article>
+
+        <article class="admin-stat-card">
+          <span class="admin-stat-icon">●</span>
+          <span class="admin-stat-label">Sessões ativas</span>
+          <strong id="stat-sessions">—</strong>
+        </article>
+      </div>
+
+      <p id="stats-message" class="admin-stats-message" role="status">
+        Carregando estatísticas...
+      </p>
+    </section>
+
+    <section class="admin-section">
       <h2>Gerenciamento</h2>
 
       <div class="admin-grid">
@@ -70,8 +109,8 @@
 
         <article class="admin-option admin-option-disabled">
           <span class="admin-option-icon">📊</span>
-          <h3>Estatísticas</h3>
-          <p>Acompanhamento de uso da plataforma.</p>
+          <h3>Relatórios</h3>
+          <p>Relatórios detalhados da plataforma.</p>
           <span class="admin-option-link">Em desenvolvimento</span>
         </article>
       </div>
