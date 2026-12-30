@@ -14,7 +14,6 @@
       color: #fff;
       font-family: Arial, sans-serif;
     }
-
     .auth-page {
       min-height: 100vh;
       display: grid;
@@ -22,45 +21,38 @@
       padding: 24px;
       box-sizing: border-box;
     }
-
     .auth-card {
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       padding: 32px;
       box-sizing: border-box;
       border: 1px solid #292e43;
       border-radius: 18px;
       background: #121626;
     }
-
     .logo {
       color: #a997ff;
       font-weight: 800;
       letter-spacing: 2px;
       margin-bottom: 28px;
     }
-
     h1 {
       margin-bottom: 8px;
       font-size: 28px;
     }
-
     .subtitle {
       color: #aab0c5;
       margin-bottom: 28px;
     }
-
     form {
       display: grid;
       gap: 16px;
     }
-
     label {
       display: grid;
       gap: 8px;
       font-size: 14px;
     }
-
     input {
       width: 100%;
       box-sizing: border-box;
@@ -71,7 +63,11 @@
       color: white;
       font-size: 15px;
     }
-
+    .hint {
+      color: #929bb5;
+      font-size: 12px;
+      line-height: 1.5;
+    }
     button {
       padding: 14px;
       border: 0;
@@ -82,18 +78,15 @@
       font-weight: bold;
       cursor: pointer;
     }
-
     button:disabled {
       opacity: .6;
       cursor: wait;
     }
-
     #message {
       min-height: 20px;
       font-size: 14px;
       color: #ff9292;
     }
-
     .links {
       margin-top: 22px;
       text-align: center;
@@ -101,78 +94,57 @@
       font-size: 14px;
       line-height: 2;
     }
-
     a {
       color: #a997ff;
       text-decoration: none;
     }
   </style>
 </head>
-
 <body>
   <main class="auth-page">
     <section class="auth-card">
       <div class="logo">YUMINEXUS</div>
-
       <h1>Criar sua conta</h1>
       <p class="subtitle">Comece a utilizar a plataforma Yumi Nexus.</p>
 
       <form id="registerForm">
         <label>
-          Nome
-          <input
-            type="text"
-            id="nome"
-            placeholder="Seu nome"
-            minlength="2"
-            maxlength="60"
-            autocomplete="name"
-            required
-          >
+          Nome de exibição
+          <input type="text" id="nome" placeholder="Seu nome"
+            minlength="2" maxlength="60" autocomplete="name" required>
+        </label>
+
+        <label>
+          Nome de usuário
+          <input type="text" id="username" placeholder="seu_usuario"
+            minlength="3" maxlength="20" pattern="[a-zA-Z0-9_]{3,20}"
+            autocomplete="username" autocapitalize="none" required>
+          <span class="hint">Único, de 3 a 20 caracteres. Letras, números e _.</span>
         </label>
 
         <label>
           E-mail
-          <input
-            type="email"
-            id="email"
-            placeholder="seu@email.com"
-            maxlength="254"
-            autocomplete="email"
-            required
-          >
+          <input type="email" id="email" placeholder="seu@email.com"
+            maxlength="254" autocomplete="email" required>
         </label>
 
         <label>
           Senha
-          <input
-            type="password"
-            id="senha"
+          <input type="password" id="senha"
             placeholder="Mínimo de 8 caracteres"
-            minlength="8"
-            maxlength="128"
-            autocomplete="new-password"
-            required
-          >
+            minlength="8" maxlength="128"
+            autocomplete="new-password" required>
         </label>
 
         <label>
           Confirmar senha
-          <input
-            type="password"
-            id="confirmarSenha"
+          <input type="password" id="confirmarSenha"
             placeholder="Digite a senha novamente"
-            minlength="8"
-            maxlength="128"
-            autocomplete="new-password"
-            required
-          >
+            minlength="8" maxlength="128"
+            autocomplete="new-password" required>
         </label>
 
-        <button type="submit" id="registerButton">
-          Criar conta
-        </button>
-
+        <button type="submit" id="registerButton">Criar conta</button>
         <p id="message" role="status"></p>
       </form>
 
@@ -194,21 +166,21 @@
       event.preventDefault();
 
       const nome = document.getElementById("nome").value.trim();
+      const username = document.getElementById("username").value.trim().toLowerCase();
       const email = document.getElementById("email").value.trim();
       const senha = document.getElementById("senha").value;
-      const confirmarSenha =
-        document.getElementById("confirmarSenha").value;
+      const confirmarSenha = document.getElementById("confirmarSenha").value;
 
       message.style.color = "#ff9292";
       message.textContent = "";
 
-      if (senha !== confirmarSenha) {
-        message.textContent = "As senhas não coincidem.";
+      if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+        message.textContent = "Nome de usuário inválido.";
         return;
       }
 
-      if (senha.length < 8) {
-        message.textContent = "A senha precisa ter pelo menos 8 caracteres.";
+      if (senha !== confirmarSenha) {
+        message.textContent = "As senhas não coincidem.";
         return;
       }
 
@@ -218,15 +190,9 @@
       try {
         const response = await fetch("/api/auth/register", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
+          headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
-          body: JSON.stringify({
-            nome,
-            email,
-            senha
-          })
+          body: JSON.stringify({ nome, username, email, senha })
         });
 
         const data = await response.json();
@@ -237,11 +203,9 @@
 
         message.style.color = "#80e6ad";
         message.textContent = "Conta criada! Redirecionando...";
-
         window.location.href = "/dashboard.html";
 
       } catch (error) {
-        message.style.color = "#ff9292";
         message.textContent = error.message;
       } finally {
         button.disabled = false;
