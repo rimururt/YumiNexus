@@ -1,0 +1,617 @@
+
+import { getAuthenticatedUser } from "./security.js";
+import { getAdminAccess } from "./admin-access.js";
+
+const FOUNDERS = [
+  "f85e1c0c-a875-4a86-8452-169e8d535117",
+  "9dca08fc-f00b-4125-b94e-46e2f6f4db28"
+];
+
+const ROLE_LABELS = {
+  founder: "Fundador",
+  admin: "Administrador",
+  moderator: "Moderador",
+  support: "Suporte"
+};
+
+const TEAM_ROLES = ["admin", "moderator", "support"];
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+function isFounder(user) {
+  return Boolean(
+    user &&
+    user.role === "founder" &&
+    FOUNDERS.includes(user.id)
+  );
+}
+
+function sameOrigin(request) {
+  const origin = request.headers.get("Origin");
+
+  if (!origin) return false;
+
+  try {
+    return origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
+async function authenticate(request, env) {
+  const user = await getAuthenticatedUser(request, env);
+
+  if (!user) {
+    return {
+      ok: false,
+      response: json({
+        sucesso: false,
+        erro: "Você precisa estar conectado."
+      }, 401)
+    };
+  }
+
+  return { ok: true, user };
+}
+
+async function criarSolicitacao(request, env, user) {
+  if (!sameOrigin(request)) {
+    return json({
+      sucesso: false,
+      erro: "Origem não autorizada."
+    }, 403);
+  }
+
+  let body;
+
+  try {
+    body = await request.json();
+  } catch {
+    return json({
+      sucesso: false,
+      erro: "JSON inválido."
+    }, 400);
+  }
+
+  const tipo = String(body.tipo || "").trim();
+  const agora = Math.floor(Date.now() / 1000);
+
+  let payload;
+  let targetUserId = null;
+
+  if (tipo === "role_change") {
+    const access = getAdminAccess(user);
+
+    if (
+      !access.permissions.includes("users.manage") &&
+      !access.permissions.includes("team.manage")
+    ) {
+      return json({
+        sucesso: false,
+        erro: "Seu cargo não permite solicitar mudanças na equipe."
+      }, 403);
+    }
+
+    const userId = String(body.user_id || "").trim();
+    const role = String(body.role || "").trim().toLowerCase();
+
+    if (!userId || !TEAM_ROLES.includes(role)) {
+      return json({
+        sucesso: false,
+        erro: "Membro ou cargo inválido."
+      }, 400);
+    }
+
+    if (FOUNDERS.includes(userId) || userId === user.id) {
+      return json({
+        sucesso: false,
+        erro: "Esta alteração não é permitida."
+      }, 403);
+    }
+
+    const target = await env.DB.prepare(`
+      SELECT id, display_name, role
+      FROM users
+      WHERE id = ?
+      LIMIT 1
+    `).bind(userId).first();
+
+    if (!target || target.role === "founder") {
+      return json({
+        sucesso: false,
+        erro: "Membro não encontrado ou protegido."
+      }, 404);
+    }
+
+    if (target.role === role) {
+      return json({
+        sucesso: false,
+        erro: "O membro já possui esse cargo."
+      }, 400);
+    }
+
+    payload = {
+      user_id: userId,
+      nome: target.display_name,
+      cargo_anterior: target.role,
+      novo_cargo: role
+    };
+
+    targetUserId = userId;
+
+  } else if (tipo === "module_access") {
+    const access = getAdminAccess(user);
+
+    if (!access.permissions.includes("permissions.manage")) {
+      return json({
+        sucesso: false,
+        erro: "Seu cargo não permite solicitar mudanças de permissões."
+      }, 403);
+    }
+
+    const userId = String(body.user_id || "").trim();
+    const moduleId = String(body.module_id || "").trim();
+    const active = body.active;
+    const expiresAt = body.expires_at ?? null;
+
+    if (
+      !userId ||
+      !moduleId ||
+      typeof active !== "boolean"
+    ) {
+      return json({
+        sucesso: false,
+        erro: "Informe usuário, módulo e estado do acesso."
+      }, 400);
+    }
+
+    if (
+      expiresAt !== null &&
+      (!Number.isSafeInteger(expiresAt) || expiresAt <= agora)
+    ) {
+      return json({
+        sucesso: false,
+        erro: "Data de expiração inválida."
+      }, 400);
+    }
+
+    const target = await env.DB.prepare(`
+      SELECT id, display_name
+      FROM users
+      WHERE id = ? AND status = 'active'
+      LIMIT 1
+    `).bind(userId).first();
+
+    const module = await env.DB.prepare(`
+      SELECT id, name
+      FROM modules
+      WHERE id = ? AND active = 1
+      LIMIT 1
+    `).bind(moduleId).first();
+
+    if (!target || !module) {
+      return json({
+        sucesso: false,
+        erro: "Usuário ou módulo não encontrado."
+      }, 404);
+    }
+
+    const current = await env.DB.prepare(`
+      SELECT active, expires_at
+      FROM user_module_access
+      WHERE user_id = ? AND module_id = ?
+      LIMIT 1
+    `).bind(userId, moduleId).first();
+
+    payload = {
+      user_id: userId,
+      nome: target.display_name,
+      module_id: moduleId,
+      modulo: module.name,
+      active,
+      expires_at: expiresAt,
+      acesso_anterior: current || null
+    };
+
+    targetUserId = userId;
+
+  } else {
+    return json({
+      sucesso: false,
+      erro: "Tipo de solicitação inválido."
+    }, 400);
+  }
+
+  try {
+    const pending = await env.DB.prepare(`
+      SELECT id
+      FROM admin_approval_requests
+      WHERE status = 'pending'
+        AND request_type = ?
+        AND target_user_id IS ?
+      LIMIT 1
+    `).bind(tipo, targetUserId).first();
+
+    if (pending) {
+      return json({
+        sucesso: false,
+        erro: "Já existe uma solicitação pendente para este membro."
+      }, 409);
+    }
+
+    const id = crypto.randomUUID();
+
+    await env.DB.prepare(`
+      INSERT INTO admin_approval_requests (
+        id,
+        request_type,
+        target_user_id,
+        payload_json,
+        requested_by,
+        requested_at,
+        status
+      )
+      VALUES (?, ?, ?, ?, ?, ?, 'pending')
+    `).bind(
+      id,
+      tipo,
+      targetUserId,
+      JSON.stringify(payload),
+      user.id,
+      agora
+    ).run();
+
+    await env.DB.prepare(`
+      INSERT INTO admin_audit_logs (
+        id,
+        request_id,
+        action,
+        actor_id,
+        target_user_id,
+        details_json,
+        created_at
+      )
+      VALUES (?, ?, 'request_created', ?, ?, ?, ?)
+    `).bind(
+      crypto.randomUUID(),
+      id,
+      user.id,
+      targetUserId,
+      JSON.stringify(payload),
+      agora
+    ).run();
+
+    return json({
+      sucesso: true,
+      mensagem: "Solicitação enviada para aprovação dos Fundadores.",
+      solicitacao_id: id,
+      status: "pending"
+    }, 201);
+
+  } catch {
+    return json({
+      sucesso: false,
+      erro: "Não foi possível registrar a solicitação."
+    }, 500);
+  }
+}
+
+async function listarSolicitacoes(env) {
+  const result = await env.DB.prepare(`
+    SELECT
+      requests.*,
+      requester.display_name AS requester_name,
+      reviewer.display_name AS reviewer_name,
+      target.display_name AS target_name
+    FROM admin_approval_requests AS requests
+    LEFT JOIN users AS requester
+      ON requester.id = requests.requested_by
+    LEFT JOIN users AS reviewer
+      ON reviewer.id = requests.reviewed_by
+    LEFT JOIN users AS target
+      ON target.id = requests.target_user_id
+    ORDER BY
+      CASE requests.status
+        WHEN 'pending' THEN 1
+        WHEN 'approved' THEN 2
+        ELSE 3
+      END,
+      requests.requested_at DESC
+    LIMIT 200
+  `).all();
+
+  return json({
+    sucesso: true,
+    solicitacoes: result.results.map(item => ({
+      id: item.id,
+      tipo: item.request_type,
+      alvo_id: item.target_user_id,
+      alvo_nome: item.target_name,
+      dados: JSON.parse(item.payload_json),
+      solicitado_por: item.requested_by,
+      solicitante_nome: item.requester_name,
+      solicitado_em: item.requested_at,
+      status: item.status,
+      avaliado_por: item.reviewed_by,
+      avaliador_nome: item.reviewer_name,
+      avaliado_em: item.reviewed_at,
+      observacao: item.review_note
+    }))
+  });
+}
+
+async function avaliarSolicitacao(request, env, founder) {
+  if (!sameOrigin(request)) {
+    return json({
+      sucesso: false,
+      erro: "Origem não autorizada."
+    }, 403);
+  }
+
+  let body;
+
+  try {
+    body = await request.json();
+  } catch {
+    return json({
+      sucesso: false,
+      erro: "JSON inválido."
+    }, 400);
+  }
+
+  const requestId = String(body.request_id || "").trim();
+  const decision = String(body.decision || "").trim().toLowerCase();
+  const note = String(body.note || "").trim().slice(0, 500);
+
+  if (!requestId || !["approved", "rejected"].includes(decision)) {
+    return json({
+      sucesso: false,
+      erro: "Solicitação ou decisão inválida."
+    }, 400);
+  }
+
+  try {
+    const approval = await env.DB.prepare(`
+      SELECT *
+      FROM admin_approval_requests
+      WHERE id = ?
+      LIMIT 1
+    `).bind(requestId).first();
+
+    if (!approval) {
+      return json({
+        sucesso: false,
+        erro: "Solicitação não encontrada."
+      }, 404);
+    }
+
+    if (approval.status !== "pending") {
+      return json({
+        sucesso: false,
+        erro: "Esta solicitação já foi avaliada."
+      }, 409);
+    }
+
+    if (approval.requested_by === founder.id) {
+      return json({
+        sucesso: false,
+        erro: "Você não pode avaliar sua própria solicitação."
+      }, 403);
+    }
+
+    const payload = JSON.parse(approval.payload_json);
+    const now = Math.floor(Date.now() / 1000);
+
+    if (decision === "approved") {
+      if (approval.request_type === "role_change") {
+        if (
+          !TEAM_ROLES.includes(payload.novo_cargo) ||
+          FOUNDERS.includes(payload.user_id)
+        ) {
+          return json({
+            sucesso: false,
+            erro: "Dados da alteração inválidos."
+          }, 400);
+        }
+
+        const result = await env.DB.prepare(`
+          UPDATE users
+          SET role = ?, updated_at = ?
+          WHERE id = ?
+            AND role = ?
+            AND role <> 'founder'
+            AND EXISTS (
+              SELECT 1
+              FROM admin_approval_requests
+              WHERE id = ?
+                AND status = 'pending'
+            )
+        `).bind(
+          payload.novo_cargo,
+          now,
+          payload.user_id,
+          payload.cargo_anterior,
+          requestId
+        ).run();
+
+        if (!result.meta || result.meta.changes !== 1) {
+          return json({
+            sucesso: false,
+            erro: "O cargo mudou desde a solicitação. Atualize a solicitação."
+          }, 409);
+        }
+
+      } else if (approval.request_type === "module_access") {
+        if (
+          typeof payload.active !== "boolean" ||
+          !payload.user_id ||
+          !payload.module_id
+        ) {
+          return json({
+            sucesso: false,
+            erro: "Dados da permissão inválidos."
+          }, 400);
+        }
+
+        await env.DB.prepare(`
+          INSERT INTO user_module_access (
+            id,
+            user_id,
+            module_id,
+            granted_by,
+            expires_at,
+            active,
+            created_at
+          )
+          SELECT ?, ?, ?, ?, ?, ?, ?
+          WHERE EXISTS (
+            SELECT 1
+            FROM admin_approval_requests
+            WHERE id = ? AND status = 'pending'
+          )
+          ON CONFLICT(user_id, module_id)
+          DO UPDATE SET
+            granted_by = excluded.granted_by,
+            expires_at = excluded.expires_at,
+            active = excluded.active
+        `).bind(
+          crypto.randomUUID(),
+          payload.user_id,
+          payload.module_id,
+          founder.id,
+          payload.expires_at,
+          payload.active ? 1 : 0,
+          now,
+          requestId
+        ).run();
+
+      } else {
+        return json({
+          sucesso: false,
+          erro: "Tipo de solicitação não reconhecido."
+        }, 400);
+      }
+    }
+
+    const update = await env.DB.prepare(`
+      UPDATE admin_approval_requests
+      SET
+        status = ?,
+        reviewed_by = ?,
+        reviewed_at = ?,
+        review_note = ?
+      WHERE id = ? AND status = 'pending'
+    `).bind(
+      decision,
+      founder.id,
+      now,
+      note || null,
+      requestId
+    ).run();
+
+    if (!update.meta || update.meta.changes !== 1) {
+      return json({
+        sucesso: false,
+        erro: "Esta solicitação já foi avaliada por outro Fundador."
+      }, 409);
+    }
+
+    await env.DB.prepare(`
+      INSERT INTO admin_audit_logs (
+        id,
+        request_id,
+        action,
+        actor_id,
+        target_user_id,
+        before_json,
+        after_json,
+        details_json,
+        created_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+      crypto.randomUUID(),
+      requestId,
+      decision,
+      founder.id,
+      approval.target_user_id,
+      JSON.stringify(payload.cargo_anterior || payload.acesso_anterior || null),
+      JSON.stringify(
+        decision === "approved"
+          ? payload.novo_cargo || {
+              active: payload.active,
+              expires_at: payload.expires_at
+            }
+          : null
+      ),
+      JSON.stringify({ note }),
+      now
+    ).run();
+
+    return json({
+      sucesso: true,
+      mensagem: decision === "approved"
+        ? "Solicitação aprovada."
+        : "Solicitação negada.",
+      status: decision
+    });
+
+  } catch (error) {
+    console.error("Erro ao avaliar solicitação:", error);
+
+    return json({
+      sucesso: false,
+      erro: "Não foi possível processar a avaliação."
+    }, 500);
+  }
+}
+
+export async function handleAdminApprovals(request, env) {
+  const auth = await authenticate(request, env);
+
+  if (!auth.ok) return auth.response;
+
+  const user = auth.user;
+
+  try {
+    if (request.method === "POST") {
+      return await criarSolicitacao(request, env, user);
+    }
+
+    if (!isFounder(user)) {
+      return json({
+        sucesso: false,
+        erro: "Somente os Fundadores podem consultar e avaliar solicitações."
+      }, 403);
+    }
+
+    if (request.method === "GET") {
+      return await listarSolicitacoes(env);
+    }
+
+    if (request.method === "PATCH") {
+      return await avaliarSolicitacao(request, env, user);
+    }
+
+    return json({
+      sucesso: false,
+      erro: "Método não permitido."
+    }, 405);
+
+  } catch (error) {
+    console.error("Erro no sistema de aprovações:", error);
+
+    return json({
+      sucesso: false,
+      erro: "Erro interno no sistema de aprovações."
+    }, 500);
+  }
+}
