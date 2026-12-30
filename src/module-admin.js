@@ -1,10 +1,6 @@
 
 import { getAuthenticatedUser } from "./security.js";
-
-const FOUNDERS = [
-  "f85e1c0c-a875-4a86-8452-169e8d535117",
-  "9dca08fc-f00b-4125-b94e-46e2f6f4db28"
-];
+import { hasAdminPermission } from "./admin-access.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -29,10 +25,7 @@ async function authorize(request, env) {
     };
   }
 
-  if (
-    user.role !== "founder" ||
-    !FOUNDERS.includes(user.id)
-  ) {
+  if (!hasAdminPermission(user, "permissions.manage")) {
     return {
       ok: false,
       response: json({
