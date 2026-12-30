@@ -1,0 +1,213 @@
+
+[hidden] {
+  display: none !important;
+}
+
+.team-page {
+  width: min(1100px, calc(100% - 36px));
+  margin: 0 auto;
+  padding: 42px 0;
+  color: #f5f5fa;
+}
+
+.team-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid #292638;
+}
+
+.team-eyebrow {
+  color: #b7a5ff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.team-header h1 {
+  margin: 10px 0;
+  font-size: clamp(25px, 4vw, 34px);
+}
+
+.team-header p,
+.team-section-heading p {
+  color: #a6a4b5;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.team-notice {
+  margin: 28px 0;
+  padding: 19px 21px;
+  border: 1px solid #51436f;
+  border-radius: 13px;
+  background: #211b32;
+}
+
+.team-notice strong {
+  color: #d4c7ff;
+  font-size: 14px;
+}
+
+.team-notice p {
+  margin: 8px 0 0;
+  color: #bcb8cc;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.team-section {
+  margin-top: 38px;
+}
+
+.team-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.team-section-heading h2 {
+  margin: 0 0 7px;
+  font-size: 21px;
+}
+
+.team-section-heading p {
+  margin: 0;
+}
+
+.team-list {
+  display: grid;
+  gap: 13px;
+  margin-top: 18px;
+}
+
+.team-member {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 19px;
+  border: 1px solid #292638;
+  border-radius: 13px;
+  background: #14131e;
+}
+
+.team-member-info {
+  min-width: 0;
+}
+
+.team-member-name {
+  display: block;
+  color: #f5f5fa;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.team-member-username,
+.team-member-email {
+  display: block;
+  margin-top: 6px;
+  color: #a6a4b5;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.team-member-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.team-role {
+  min-width: 155px;
+  padding: 10px 12px;
+  border: 1px solid #51436f;
+  border-radius: 9px;
+  outline: none;
+  background: #211b32;
+  color: #e0d4ff;
+  font: inherit;
+  font-size: 12px;
+}
+
+.team-role:focus {
+  border-color: #9272ed;
+}
+
+.team-role:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.team-save {
+  padding: 10px 15px;
+  border: 1px solid #65528f;
+  border-radius: 9px;
+  background: #302448;
+  color: #e0d4ff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.team-save:hover {
+  background: #40305f;
+}
+
+.team-save:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.team-protected {
+  padding: 8px 11px;
+  border: 1px solid #8065c9;
+  border-radius: 20px;
+  background: #302448;
+  color: #e0d4ff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.team-empty {
+  padding: 24px;
+  border: 1px dashed #39334d;
+  border-radius: 12px;
+  color: #a6a4b5;
+  text-align: center;
+}
+
+@media (max-width: 650px) {
+  .team-page {
+    width: min(100% - 28px, 1100px);
+    padding: 25px 0;
+  }
+
+  .team-header,
+  .team-section-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .team-member {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .team-member-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .team-role {
+    flex: 1;
+    min-width: 0;
+  }
+}
