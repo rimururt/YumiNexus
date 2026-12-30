@@ -7,10 +7,171 @@ const passwordForm = document.getElementById("password-form");
 const passwordButton = document.getElementById("password-button");
 const passwordMessage = document.getElementById("password-message");
 
+const avatarFile = document.getElementById("avatar-file");
+const avatarImage = document.getElementById("avatar-image");
+const avatarPlaceholder = document.getElementById("avatar-placeholder");
+const avatarRemove = document.getElementById("avatar-remove");
+const avatarMessage = document.getElementById("avatar-message");
+
 function showMessage(element, text, type) {
   element.textContent = text;
   element.className = "account-message " + type;
 }
+
+function displayAvatar(dataUrl) {
+  if (dataUrl) {
+    avatarImage.src = dataUrl;
+    avatarImage.hidden = false;
+    avatarPlaceholder.hidden = true;
+    avatarRemove.disabled = false;
+  } else {
+    avatarImage.removeAttribute("src");
+    avatarImage.hidden = true;
+    avatarPlaceholder.hidden = false;
+    avatarRemove.disabled = true;
+  }
+}
+
+async function loadAvatar() {
+  try {
+    const response = await fetch("/api/account/avatar", {
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+
+    if (response.status === 401) {
+      window.location.replace("/login.html");
+      return;
+    }
+
+    const data = await response.json();
+
+    if (!response.ok || !data.sucesso) {
+      throw new Error(data.erro || "Não foi possível carregar a foto.");
+    }
+
+    displayAvatar(data.avatar);
+
+  } catch {
+    showMessage(
+      avatarMessage,
+      "Não foi possível carregar a foto de perfil.",
+      "error"
+    );
+  }
+}
+
+avatarFile.addEventListener("change", async () => {
+  const file = avatarFile.files?.[0];
+
+  if (!file) return;
+
+  const allowedTypes = [
+    "image/png",
+    "image/jpeg",
+    "image/webp"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    showMessage(
+      avatarMessage,
+      "Escolha uma imagem PNG, JPG ou WebP.",
+      "error"
+    );
+    avatarFile.value = "";
+    return;
+  }
+
+  if (file.size > 256 * 1024) {
+    showMessage(
+      avatarMessage,
+      "A imagem precisa ter no máximo 256 KB.",
+      "error"
+    );
+    avatarFile.value = "";
+    return;
+  }
+
+  showMessage(avatarMessage, "Enviando imagem...", "");
+
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("Falha ao ler a imagem."));
+
+      reader.readAsDataURL(file);
+    });
+
+    const response = await fetch("/api/account/avatar", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ avatar: dataUrl })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.sucesso) {
+      throw new Error(data.erro || "Não foi possível enviar a imagem.");
+    }
+
+    displayAvatar(dataUrl);
+
+    showMessage(
+      avatarMessage,
+      data.mensagem || "Foto de perfil atualizada.",
+      "success"
+    );
+
+  } catch (error) {
+    showMessage(
+      avatarMessage,
+      error.message || "Falha de conexão. Tente novamente.",
+      "error"
+    );
+  } finally {
+    avatarFile.value = "";
+  }
+});
+
+avatarRemove.addEventListener("click", async () => {
+  avatarRemove.disabled = true;
+  showMessage(avatarMessage, "Removendo foto...", "");
+
+  try {
+    const response = await fetch("/api/account/avatar", {
+      method: "DELETE",
+      credentials: "same-origin"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.sucesso) {
+      throw new Error(data.erro || "Não foi possível remover a foto.");
+    }
+
+    displayAvatar(null);
+
+    showMessage(
+      avatarMessage,
+      data.mensagem || "Foto removida.",
+      "success"
+    );
+
+  } catch (error) {
+    avatarRemove.disabled = false;
+
+    showMessage(
+      avatarMessage,
+      error.message || "Falha de conexão. Tente novamente.",
+      "error"
+    );
+  }
+});
 
 async function loadAccount() {
   try {
@@ -202,3 +363,4 @@ passwordForm.addEventListener("submit", async event => {
 });
 
 loadAccount();
+loadAvatar();
