@@ -12,6 +12,18 @@ function json(data, status = 200) {
   });
 }
 
+function sameOrigin(request) {
+  const origin = request.headers.get("Origin");
+
+  if (!origin) return false;
+
+  try {
+    return origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 async function authorize(request, env) {
   const user = await getAuthenticatedUser(request, env);
 
@@ -30,7 +42,7 @@ async function authorize(request, env) {
       ok: false,
       response: json({
         sucesso: false,
-        erro: "Apenas os fundadores podem gerenciar permissões."
+        erro: "Apenas os Fundadores podem gerenciar permissões."
       }, 403)
     };
   }
@@ -92,10 +104,8 @@ async function listarPermissoes(env) {
   });
 }
 
-async function alterarPermissao(request, env, user) {
-  const origin = request.headers.get("Origin");
-
-  if (!origin || origin !== new URL(request.url).origin) {
+async function solicitarAlteracao(request, env, user) {
+  if (!sameOrigin(request)) {
     return json({
       sucesso: false,
       erro: "Origem não autorizada."
@@ -125,10 +135,11 @@ async function alterarPermissao(request, env, user) {
     }, 400);
   }
 
+  const now = Math.floor(Date.now() / 1000);
+
   if (
     expiresAt !== null &&
-    (!Number.isSafeInteger(expiresAt) ||
-      expiresAt <= Math.floor(Date.now() / 1000))
+    (!Number.isSafeInteger(expiresAt) || expiresAt <= now)
   ) {
     return json({
       sucesso: false,
@@ -136,68 +147,139 @@ async function alterarPermissao(request, env, user) {
     }, 400);
   }
 
-  const targetUser = await env.DB.prepare(`
-    SELECT id
-    FROM users
-    WHERE id = ? AND status = 'active'
-    LIMIT 1
-  `).bind(userId).first();
+  try {
+    const [target, module, current] = await Promise.all([
+      env.DB.prepare(`
+        SELECT id, display_name
+        FROM users
+        WHERE id = ? AND status = 'active'
+        LIMIT 1
+      `).bind(userId).first(),
 
-  if (!targetUser) {
-    return json({
-      sucesso: false,
-      erro: "Usuário não encontrado ou inativo."
-    }, 404);
-  }
+      env.DB.prepare(`
+        SELECT id, name
+        FROM modules
+        WHERE id = ? AND active = 1
+        LIMIT 1
+      `).bind(moduleId).first(),
 
-  const module = await env.DB.prepare(`
-    SELECT id
-    FROM modules
-    WHERE id = ? AND active = 1
-    LIMIT 1
-  `).bind(moduleId).first();
+      env.DB.prepare(`
+        SELECT active, expires_at
+        FROM user_module_access
+        WHERE user_id = ? AND module_id = ?
+        LIMIT 1
+      `).bind(userId, moduleId).first()
+    ]);
 
-  if (!module) {
-    return json({
-      sucesso: false,
-      erro: "Módulo não encontrado ou inativo."
-    }, 404);
-  }
+    if (!target || !module) {
+      return json({
+        sucesso: false,
+        erro: "Usuário ou módulo não encontrado ou inativo."
+      }, 404);
+    }
 
-  const now = Math.floor(Date.now() / 1000);
+    const currentActive = Boolean(
+      current &&
+      current.active === 1 &&
+      (current.expires_at === null || current.expires_at > now)
+    );
 
-  await env.DB.prepare(`
-    INSERT INTO user_module_access (
-      id,
-      user_id,
-      module_id,
-      granted_by,
-      expires_at,
+    const currentExpiration = current?.expires_at ?? null;
+
+    if (
+      currentActive === active &&
+      (!active || currentExpiration === expiresAt)
+    ) {
+      return json({
+        sucesso: false,
+        erro: "O acesso já está no estado solicitado."
+      }, 400);
+    }
+
+    const pending = await env.DB.prepare(`
+      SELECT id
+      FROM admin_approval_requests
+      WHERE status = 'pending'
+        AND request_type = 'module_access'
+        AND target_user_id = ?
+      LIMIT 1
+    `).bind(userId).first();
+
+    if (pending) {
+      return json({
+        sucesso: false,
+        erro: "Já existe uma solicitação de permissão pendente para este usuário."
+      }, 409);
+    }
+
+    const requestId = crypto.randomUUID();
+
+    const payload = {
+      user_id: userId,
+      nome: target.display_name,
+      module_id: moduleId,
+      modulo: module.name,
       active,
-      created_at
-    )
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(user_id, module_id)
-    DO UPDATE SET
-      granted_by = excluded.granted_by,
-      expires_at = excluded.expires_at,
-      active = excluded.active
-  `).bind(
-    crypto.randomUUID(),
-    userId,
-    moduleId,
-    user.id,
-    expiresAt,
-    active ? 1 : 0,
-    now
-  ).run();
+      expires_at: expiresAt,
+      acesso_anterior: current || null
+    };
 
-  return json({
-    sucesso: true,
-    mensagem: active
-      ? "Acesso liberado com sucesso."
-      : "Acesso revogado com sucesso."
-  });
+    await env.DB.batch([
+      env.DB.prepare(`
+        INSERT INTO admin_approval_requests (
+          id,
+          request_type,
+          target_user_id,
+          payload_json,
+          requested_by,
+          requested_at,
+          status
+        )
+        VALUES (?, 'module_access', ?, ?, ?, ?, 'pending')
+      `).bind(
+        requestId,
+        userId,
+        JSON.stringify(payload),
+        user.id,
+        now
+      ),
+
+      env.DB.prepare(`
+        INSERT INTO admin_audit_logs (
+          id,
+          request_id,
+          action,
+          actor_id,
+          target_user_id,
+          details_json,
+          created_at
+        )
+        VALUES (?, ?, 'request_created', ?, ?, ?, ?)
+      `).bind(
+        crypto.randomUUID(),
+        requestId,
+        user.id,
+        userId,
+        JSON.stringify(payload),
+        now
+      )
+    ]);
+
+    return json({
+      sucesso: true,
+      mensagem: "Solicitação enviada para aprovação dos Fundadores.",
+      solicitacao_id: requestId,
+      status: "pending"
+    }, 201);
+
+  } catch (error) {
+    console.error("Erro ao solicitar alteração de permissão:", error);
+
+    return json({
+      sucesso: false,
+      erro: "Não foi possível registrar a solicitação."
+    }, 500);
+  }
 }
 
 export async function handleModuleAdmin(request, env) {
@@ -217,8 +299,11 @@ export async function handleModuleAdmin(request, env) {
       return await listarPermissoes(env);
     }
 
-    return await alterarPermissao(request, env, auth.user);
-  } catch {
+    return await solicitarAlteracao(request, env, auth.user);
+
+  } catch (error) {
+    console.error("Erro no gerenciamento de permissões:", error);
+
     return json({
       sucesso: false,
       erro: "Erro interno ao gerenciar permissões."
