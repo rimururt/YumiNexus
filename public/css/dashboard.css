@@ -172,3 +172,47 @@ body.menu-open .sidebar-overlay {
   text-align: center;
   padding: 20px;
 }
+/* PERFIL DO USUÁRIO NO DASHBOARD */
+
+.dashboard-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard-avatar {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 2px solid #a78bfa;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #27213f, #151522);
+  color: #e9d5ff;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.dashboard-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dashboard-avatar img[hidden] {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .dashboard-profile {
+    gap: 9px;
+  }
+
+  .dashboard-avatar {
+    width: 40px;
+    height: 40px;
+  }
+}
