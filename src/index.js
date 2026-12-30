@@ -3,6 +3,7 @@ import { handleAuth } from "./auth.js";
 import { getAuthenticatedUser } from "./security.js";
 import { handleModuleAdmin } from "./module-admin.js";
 import { handleAvatar } from "./avatar.js";
+import { handleAdminStats } from "./admin-stats.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -220,6 +221,11 @@ export default {
     // ADMINISTRAÇÃO DE PERMISSÕES
     if (url.pathname === "/api/admin/modules/access") {
       return handleModuleAdmin(request, env);
+    }
+
+    // ESTATÍSTICAS ADMINISTRATIVAS
+    if (url.pathname === "/api/admin/stats") {
+      return handleAdminStats(request, env);
     }
 
     // STATUS
