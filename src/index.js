@@ -29,11 +29,104 @@ async function requireUser(request, env) {
   return { autorizado: true, user };
 }
 
+function sameOrigin(request) {
+  const origin = request.headers.get("Origin");
+
+  if (!origin) return false;
+
+  try {
+    return origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
+async function updateUsername(request, env, user) {
+  if (!sameOrigin(request)) {
+    return json({
+      sucesso: false,
+      erro: "Origem da requisição não autorizada."
+    }, 403);
+  }
+
+  let body;
+
+  try {
+    body = await request.json();
+  } catch {
+    return json({ sucesso: false, erro: "JSON inválido." }, 400);
+  }
+
+  const username = String(body.username || "").trim().toLowerCase();
+
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+    return json({
+      sucesso: false,
+      erro: "Use de 3 a 20 caracteres: letras minúsculas, números ou _."
+    }, 400);
+  }
+
+  if (username === user.username) {
+    return json({
+      sucesso: true,
+      mensagem: "Este já é seu nome de usuário.",
+      usuario: { username }
+    });
+  }
+
+  try {
+    const result = await env.DB.prepare(`
+      UPDATE users
+      SET username = ?, updated_at = ?
+      WHERE id = ?
+        AND NOT EXISTS (
+          SELECT 1 FROM users
+          WHERE username = ?
+            AND id <> ?
+        )
+    `).bind(
+      username,
+      Math.floor(Date.now() / 1000),
+      user.id,
+      username,
+      user.id
+    ).run();
+
+    if (!result.meta || result.meta.changes !== 1) {
+      const exists = await env.DB.prepare(
+        "SELECT id FROM users WHERE username = ? AND id <> ? LIMIT 1"
+      ).bind(username, user.id).first();
+
+      if (exists) {
+        return json({
+          sucesso: false,
+          erro: "Este nome de usuário já está em uso."
+        }, 409);
+      }
+
+      return json({
+        sucesso: false,
+        erro: "Não foi possível atualizar o nome de usuário."
+      }, 500);
+    }
+
+    return json({
+      sucesso: true,
+      mensagem: "Nome de usuário atualizado.",
+      usuario: { username }
+    });
+  } catch {
+    return json({
+      sucesso: false,
+      erro: "Não foi possível atualizar o nome de usuário."
+    }, 500);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // AUTENTICAÇÃO
     if (url.pathname.startsWith("/api/auth/")) {
       return handleAuth(request, env);
     }
@@ -52,10 +145,23 @@ export default {
         usuario: {
           id: auth.user.id,
           nome: auth.user.display_name,
+          username: auth.user.username,
           email: auth.user.email,
           cargo: auth.user.role
         }
       });
+    }
+
+    // ALTERAÇÃO DO NOME DE USUÁRIO
+    if (url.pathname === "/api/account/username") {
+      if (request.method !== "POST") {
+        return json({ sucesso: false, erro: "Método não permitido." }, 405);
+      }
+
+      const auth = await requireUser(request, env);
+      if (!auth.autorizado) return auth.response;
+
+      return updateUsername(request, env, auth.user);
     }
 
     // MÓDULOS E PERMISSÕES
@@ -141,7 +247,6 @@ export default {
       });
     }
 
-    // ARQUIVOS DO SITE
     return env.ASSETS.fetch(request);
   }
 };
