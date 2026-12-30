@@ -73,6 +73,47 @@ async function carregarAvatar() {
   }
 }
 
+async function carregarAcessoAdministrativo() {
+  const adminLabel = document.getElementById("admin-label");
+  const adminPanelLink = document.getElementById("admin-panel-link");
+  const permissionsLink = document.getElementById("permissions-link");
+
+  try {
+    const response = await fetch("/api/admin/access", {
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+
+    if (!response.ok) return;
+
+    const data = await response.json();
+
+    if (!data.sucesso) return;
+
+    if (adminLabel) {
+      adminLabel.hidden = false;
+    }
+
+    if (adminPanelLink) {
+      adminPanelLink.hidden = false;
+    }
+
+    const permissoes = Array.isArray(data.permissoes)
+      ? data.permissoes
+      : [];
+
+    if (
+      permissionsLink &&
+      permissoes.includes("permissions.manage")
+    ) {
+      permissionsLink.hidden = false;
+    }
+
+  } catch (error) {
+    console.error("Erro ao verificar acesso administrativo:", error);
+  }
+}
+
 async function iniciarDashboard() {
   try {
     const response = await fetch("/api/auth/me", {
@@ -90,15 +131,11 @@ async function iniciarDashboard() {
     document.getElementById("user-name").textContent =
       data.usuario.nome;
 
-    if (data.usuario.cargo === "founder") {
-      document.getElementById("permissions-link").hidden = false;
-      document.getElementById("admin-label").hidden = false;
-    }
-
     authStatus.hidden = true;
     dashboard.hidden = false;
 
     await Promise.all([
+      carregarAcessoAdministrativo(),
       carregarStatus(),
       carregarModulos(),
       carregarAvatar()
