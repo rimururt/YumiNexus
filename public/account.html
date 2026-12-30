@@ -12,7 +12,7 @@
     .account-page {
       max-width: 650px;
       margin: 55px auto;
-      padding: 0 20px;
+      padding: 0 20px 50px;
     }
 
     .account-card {
@@ -51,6 +51,7 @@
       background: #0b0b14;
       color: white;
       font-size: 15px;
+      box-sizing: border-box;
     }
 
     .account-field input:focus {
@@ -101,6 +102,22 @@
       font-size: 12px;
       color: #89869f;
     }
+
+    .security-divider {
+      border: 0;
+      border-top: 1px solid #ffffff18;
+      margin: 25px 0;
+    }
+
+    @media (max-width: 600px) {
+      .account-page {
+        margin-top: 30px;
+      }
+
+      .account-card {
+        padding: 22px;
+      }
+    }
   </style>
 </head>
 
@@ -123,9 +140,10 @@
     <div class="section-heading">
       <span class="tag">CONFIGURAÇÕES</span>
       <h2>Minha conta</h2>
-      <p>Consulte seus dados e gerencie seu nome de usuário.</p>
+      <p>Consulte seus dados e gerencie suas configurações.</p>
     </div>
 
+    <!-- INFORMAÇÕES -->
     <section class="account-card">
       <h2>Informações da conta</h2>
       <p>Seus dados cadastrados no Yumi Nexus.</p>
@@ -146,6 +164,7 @@
       </div>
     </section>
 
+    <!-- NOME DE USUÁRIO -->
     <section class="account-card" style="margin-top:20px;">
       <h2>Nome de usuário</h2>
       <p>Seu nome de usuário é único e pode ser usado para entrar na conta.</p>
@@ -176,6 +195,69 @@
         Use de 3 a 20 caracteres: letras minúsculas, números ou underline (_).
       </div>
     </section>
+
+    <!-- SEGURANÇA -->
+    <section class="account-card" style="margin-top:20px;">
+      <h2>Segurança da conta</h2>
+      <p>Altere sua senha para proteger o acesso à sua conta.</p>
+
+      <form id="password-form">
+        <div class="account-field">
+          <label for="current-password">Senha atual</label>
+          <input
+            id="current-password"
+            type="password"
+            autocomplete="current-password"
+            maxlength="128"
+            required
+          >
+        </div>
+
+        <div class="account-field">
+          <label for="new-password">Nova senha</label>
+          <input
+            id="new-password"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            maxlength="128"
+            required
+          >
+        </div>
+
+        <div class="account-field">
+          <label for="confirm-password">Confirmar nova senha</label>
+          <input
+            id="confirm-password"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            maxlength="128"
+            required
+          >
+        </div>
+
+        <button
+          class="account-button"
+          id="password-button"
+          type="submit"
+        >
+          Alterar senha
+        </button>
+      </form>
+
+      <div
+        id="password-message"
+        class="account-message"
+        role="status"
+        aria-live="polite"
+      ></div>
+
+      <div class="account-note">
+        A nova senha deve ter entre 8 e 128 caracteres.
+        Ao alterar a senha, as outras sessões da conta serão encerradas.
+      </div>
+    </section>
   </main>
 
   <script>
@@ -183,9 +265,13 @@
     const saveButton = document.getElementById("save-button");
     const message = document.getElementById("message");
 
-    function showMessage(text, type) {
-      message.textContent = text;
-      message.className = "account-message " + type;
+    const passwordForm = document.getElementById("password-form");
+    const passwordButton = document.getElementById("password-button");
+    const passwordMessage = document.getElementById("password-message");
+
+    function showMessage(element, text, type) {
+      element.textContent = text;
+      element.className = "account-message " + type;
     }
 
     async function loadAccount() {
@@ -221,12 +307,14 @@
 
       } catch {
         showMessage(
+          message,
           "Não foi possível carregar os dados da conta.",
           "error"
         );
       }
     }
 
+    // ATUALIZAR NOME DE USUÁRIO
     document.getElementById("username-form")
       .addEventListener("submit", async event => {
         event.preventDefault();
@@ -237,6 +325,7 @@
 
         if (!/^[a-z0-9_]{3,20}$/.test(username)) {
           showMessage(
+            message,
             "Use de 3 a 20 caracteres: letras minúsculas, números ou _.",
             "error"
           );
@@ -245,7 +334,7 @@
 
         saveButton.disabled = true;
         saveButton.textContent = "Salvando...";
-        showMessage("", "");
+        showMessage(message, "", "");
 
         try {
           const response = await fetch("/api/account/username", {
@@ -261,6 +350,7 @@
 
           if (!response.ok || !data.sucesso) {
             showMessage(
+              message,
               data.erro || "Não foi possível salvar.",
               "error"
             );
@@ -270,12 +360,14 @@
           usernameInput.value = data.usuario.username;
 
           showMessage(
+            message,
             data.mensagem || "Nome de usuário atualizado!",
             "success"
           );
 
         } catch {
           showMessage(
+            message,
             "Falha de conexão. Tente novamente.",
             "error"
           );
@@ -284,6 +376,94 @@
           saveButton.textContent = "Salvar alterações";
         }
       });
+
+    // ALTERAR SENHA
+    passwordForm.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const senhaAtual =
+        document.getElementById("current-password").value;
+
+      const novaSenha =
+        document.getElementById("new-password").value;
+
+      const confirmarSenha =
+        document.getElementById("confirm-password").value;
+
+      if (novaSenha.length < 8 || novaSenha.length > 128) {
+        showMessage(
+          passwordMessage,
+          "A nova senha deve ter entre 8 e 128 caracteres.",
+          "error"
+        );
+        return;
+      }
+
+      if (novaSenha !== confirmarSenha) {
+        showMessage(
+          passwordMessage,
+          "As novas senhas não coincidem.",
+          "error"
+        );
+        return;
+      }
+
+      if (senhaAtual === novaSenha) {
+        showMessage(
+          passwordMessage,
+          "A nova senha precisa ser diferente da atual.",
+          "error"
+        );
+        return;
+      }
+
+      passwordButton.disabled = true;
+      passwordButton.textContent = "Alterando...";
+      showMessage(passwordMessage, "", "");
+
+      try {
+        const response = await fetch("/api/auth/change-password", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            senhaAtual,
+            novaSenha
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.sucesso) {
+          showMessage(
+            passwordMessage,
+            data.erro || "Não foi possível alterar a senha.",
+            "error"
+          );
+          return;
+        }
+
+        passwordForm.reset();
+
+        showMessage(
+          passwordMessage,
+          data.mensagem || "Senha alterada com sucesso!",
+          "success"
+        );
+
+      } catch {
+        showMessage(
+          passwordMessage,
+          "Falha de conexão. Tente novamente.",
+          "error"
+        );
+      } finally {
+        passwordButton.disabled = false;
+        passwordButton.textContent = "Alterar senha";
+      }
+    });
 
     loadAccount();
   </script>
