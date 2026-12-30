@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b14">
+  <title>Aprovações | Yumi Nexus</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin-approvals.css">
+
+  <script src="/js/admin-approvals.js" defer></script>
+</head>
+<body>
+  <main class="approvals-container">
+
+    <header class="approvals-topbar">
+      <a class="approvals-back" href="/admin.html">
+        ← Voltar ao painel
+      </a>
+
+      <div class="approvals-profile">
+        <div class="approvals-avatar">
+          <span id="approvals-avatar-placeholder">YN</span>
+          <img
+            id="approvals-avatar-image"
+            alt="Foto de perfil"
+            hidden
+          >
+        </div>
+
+        <span id="approvals-profile-name">Carregando...</span>
+      </div>
+    </header>
+
+    <section class="approvals-heading">
+      <span class="approvals-tag">
+        YUMI STUDIO · CONTROLE DOS FUNDADORES
+      </span>
+
+      <h1>Central de aprovações</h1>
+
+      <p>
+        Analise solicitações administrativas antes que as alterações
+        sejam aplicadas.
+      </p>
+    </section>
+
+    <section class="approvals-summary" aria-label="Resumo das solicitações">
+
+      <article class="approvals-summary-card">
+        <span>Pendentes</span>
+        <strong id="pending-count">—</strong>
+      </article>
+
+      <article class="approvals-summary-card">
+        <span>Aprovadas</span>
+        <strong id="approved-count">—</strong>
+      </article>
+
+      <article class="approvals-summary-card">
+        <span>Negadas</span>
+        <strong id="rejected-count">—</strong>
+      </article>
+
+    </section>
+
+    <section class="approvals-panel">
+
+      <div class="approvals-panel-heading">
+        <div>
+          <h2>Solicitações recebidas</h2>
+          <p>
+            Uma avaliação de qualquer um dos fundadores conclui
+            a solicitação.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="approvals-refresh"
+          id="refresh-approvals"
+        >
+          Atualizar lista
+        </button>
+      </div>
+
+      <div class="approvals-filters">
+        <label for="approval-filter">Exibir</label>
+
+        <select id="approval-filter">
+          <option value="pending">Pendentes</option>
+          <option value="all">Todas</option>
+          <option value="approved">Aprovadas</option>
+          <option value="rejected">Negadas</option>
+        </select>
+      </div>
+
+      <p
+        class="approvals-message"
+        id="approvals-message"
+        role="status"
+        aria-live="polite"
+      >
+        Carregando solicitações...
+      </p>
+
+      <div class="approvals-list" id="approvals-list">
+        <p class="approvals-empty">
+          Consultando solicitações...
+        </p>
+      </div>
+
+    </section>
+
+    <footer class="approvals-footer">
+      Yumi Nexus · Decisões administrativas dos fundadores
+    </footer>
+
+  </main>
+</body>
+</html>
