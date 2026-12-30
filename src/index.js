@@ -6,6 +6,7 @@ import { handleModuleAdmin } from "./module-admin.js";
 import { handleAvatar } from "./avatar.js";
 import { handleAdminStats } from "./admin-stats.js";
 import { handleAdminUsers } from "./admin-users.js";
+import { handleAdminTeam } from "./admin-team.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -248,6 +249,11 @@ export default {
         cargo_nome: access.label,
         permissoes: access.permissions
       });
+    }
+
+    // GERENCIAMENTO DA EQUIPE
+    if (url.pathname === "/api/admin/team") {
+      return handleAdminTeam(request, env);
     }
 
     // ADMINISTRAÇÃO DE PERMISSÕES
