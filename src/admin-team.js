@@ -7,11 +7,7 @@ const FOUNDERS = [
   "9dca08fc-f00b-4125-b94e-46e2f6f4db28"
 ];
 
-const TEAM_ROLES = [
-  "admin",
-  "moderator",
-  "support"
-];
+const TEAM_ROLES = ["admin", "moderator", "support"];
 
 const ROLE_LABELS = {
   founder: "Fundador",
@@ -106,10 +102,12 @@ export async function handleAdminTeam(request, env) {
           cargo_nome: ROLE_LABELS[member.role],
           status: member.status,
           criado_em: member.created_at,
-          protegido: isFounder(member)
+          protegido: isFounder({ id: member.id, role: member.role })
         }))
       });
-    } catch {
+    } catch (error) {
+      console.error("Erro ao carregar equipe:", error);
+
       return json({
         sucesso: false,
         erro: "Não foi possível carregar a equipe."
@@ -139,87 +137,128 @@ export async function handleAdminTeam(request, env) {
     const userId = String(body.user_id || "").trim();
     const newRole = String(body.role || "").trim().toLowerCase();
 
-    if (!userId) {
+    if (!userId || !TEAM_ROLES.includes(newRole)) {
       return json({
         sucesso: false,
-        erro: "Membro não informado."
+        erro: "Membro ou cargo inválido."
       }, 400);
     }
 
-    if (!TEAM_ROLES.includes(newRole)) {
+    if (FOUNDERS.includes(userId) || userId === user.id) {
       return json({
         sucesso: false,
-        erro: "Cargo inválido."
-      }, 400);
-    }
-
-    if (FOUNDERS.includes(userId)) {
-      return json({
-        sucesso: false,
-        erro: "Os cargos dos Fundadores são protegidos."
-      }, 403);
-    }
-
-    if (userId === user.id) {
-      return json({
-        sucesso: false,
-        erro: "Você não pode alterar seu próprio cargo."
+        erro: "Esta alteração não é permitida."
       }, 403);
     }
 
     try {
       const target = await env.DB.prepare(`
-        SELECT id, role
+        SELECT id, display_name, role
         FROM users
         WHERE id = ?
         LIMIT 1
       `).bind(userId).first();
 
-      if (!target) {
+      if (!target || target.role === "founder") {
         return json({
           sucesso: false,
-          erro: "Membro não encontrado."
+          erro: "Membro não encontrado ou protegido."
         }, 404);
       }
 
-      if (target.role === "founder") {
+      if (target.role === newRole) {
         return json({
           sucesso: false,
-          erro: "Não é permitido alterar o cargo de um Fundador."
-        }, 403);
+          erro: "O membro já possui esse cargo."
+        }, 400);
       }
 
-      const result = await env.DB.prepare(`
-        UPDATE users
-        SET role = ?, updated_at = ?
-        WHERE id = ?
-          AND role <> 'founder'
-      `).bind(
-        newRole,
-        Math.floor(Date.now() / 1000),
-        userId
-      ).run();
+      const pending = await env.DB.prepare(`
+        SELECT id
+        FROM admin_approval_requests
+        WHERE status = 'pending'
+          AND request_type = 'role_change'
+          AND target_user_id = ?
+        LIMIT 1
+      `).bind(userId).first();
 
-      if (!result.meta || result.meta.changes !== 1) {
+      if (pending) {
         return json({
           sucesso: false,
-          erro: "Não foi possível atualizar o cargo."
+          erro: "Já existe uma alteração de cargo pendente para este membro."
         }, 409);
       }
 
+      const now = Math.floor(Date.now() / 1000);
+      const requestId = crypto.randomUUID();
+
+      const payload = {
+        user_id: userId,
+        nome: target.display_name,
+        cargo_anterior: target.role,
+        novo_cargo: newRole
+      };
+
+      await env.DB.batch([
+        env.DB.prepare(`
+          INSERT INTO admin_approval_requests (
+            id,
+            request_type,
+            target_user_id,
+            payload_json,
+            requested_by,
+            requested_at,
+            status
+          )
+          VALUES (?, 'role_change', ?, ?, ?, ?, 'pending')
+        `).bind(
+          requestId,
+          userId,
+          JSON.stringify(payload),
+          user.id,
+          now
+        ),
+
+        env.DB.prepare(`
+          INSERT INTO admin_audit_logs (
+            id,
+            request_id,
+            action,
+            actor_id,
+            target_user_id,
+            details_json,
+            created_at
+          )
+          VALUES (?, ?, 'request_created', ?, ?, ?, ?)
+        `).bind(
+          crypto.randomUUID(),
+          requestId,
+          user.id,
+          userId,
+          JSON.stringify(payload),
+          now
+        )
+      ]);
+
       return json({
         sucesso: true,
-        mensagem: "Cargo atualizado com sucesso.",
+        mensagem: "Solicitação enviada para aprovação dos Fundadores.",
+        solicitacao_id: requestId,
+        status: "pending",
         membro: {
           id: userId,
-          cargo: newRole,
+          cargo_atual: target.role,
+          cargo_solicitado: newRole,
           cargo_nome: ROLE_LABELS[newRole]
         }
-      });
-    } catch {
+      }, 201);
+
+    } catch (error) {
+      console.error("Erro ao solicitar alteração de cargo:", error);
+
       return json({
         sucesso: false,
-        erro: "Erro ao atualizar o cargo da equipe."
+        erro: "Não foi possível enviar a solicitação de alteração."
       }, 500);
     }
   }
