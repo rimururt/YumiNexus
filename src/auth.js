@@ -437,6 +437,123 @@ async function logout(request, env) {
   });
 }
 
+// ALTERAÇÃO DE SENHA
+async function changePassword(request, env) {
+  const token = readCookie(request);
+
+  if (!token || !/^[a-f0-9]{64}$/i.test(token)) {
+    return json({
+      sucesso: false,
+      erro: "Sua sessão expirou. Entre novamente."
+    }, 401);
+  }
+
+  let body;
+
+  try {
+    body = await request.json();
+  } catch {
+    return json({ sucesso: false, erro: "JSON inválido." }, 400);
+  }
+
+  const senhaAtual = String(body.senhaAtual || "");
+  const novaSenha = String(body.novaSenha || "");
+
+  if (!senhaAtual || senhaAtual.length > 128) {
+    return json({
+      sucesso: false,
+      erro: "Informe sua senha atual."
+    }, 400);
+  }
+
+  if (novaSenha.length < 8 || novaSenha.length > 128) {
+    return json({
+      sucesso: false,
+      erro: "A nova senha deve ter entre 8 e 128 caracteres."
+    }, 400);
+  }
+
+  if (senhaAtual === novaSenha) {
+    return json({
+      sucesso: false,
+      erro: "A nova senha precisa ser diferente da atual."
+    }, 400);
+  }
+
+  const tokenHash = await sha256(token);
+  const now = Math.floor(Date.now() / 1000);
+
+  const account = await env.DB.prepare(`
+    SELECT
+      sessions.user_id,
+      auth_accounts.password_hash
+    FROM sessions
+    JOIN users ON users.id = sessions.user_id
+    JOIN auth_accounts ON auth_accounts.user_id = users.id
+    WHERE sessions.token_hash = ?
+      AND sessions.expires_at > ?
+      AND users.status = 'active'
+      AND auth_accounts.provider = 'email'
+    LIMIT 1
+  `).bind(tokenHash, now).first();
+
+  if (!account) {
+    return json({
+      sucesso: false,
+      erro: "Sessão inválida ou expirada."
+    }, 401);
+  }
+
+  const [algorithm, iterations, salt, expected] =
+    String(account.password_hash || "").split("$");
+
+  if (
+    algorithm !== "pbkdf2" ||
+    Number(iterations) !== PBKDF2_ITERATIONS ||
+    !salt ||
+    !expected
+  ) {
+    return json({
+      sucesso: false,
+      erro: "Não foi possível validar sua senha."
+    }, 500);
+  }
+
+  const atual = await passwordHash(senhaAtual, salt);
+
+  if (atual.hash !== expected) {
+    return json({
+      sucesso: false,
+      erro: "A senha atual está incorreta."
+    }, 401);
+  }
+
+  const resultado = await passwordHash(novaSenha);
+
+  const novoHash =
+    `pbkdf2$${PBKDF2_ITERATIONS}$${resultado.salt}$${resultado.hash}`;
+
+  await env.DB.batch([
+    env.DB.prepare(`
+      UPDATE auth_accounts
+      SET password_hash = ?
+      WHERE user_id = ?
+        AND provider = 'email'
+    `).bind(novoHash, account.user_id),
+
+    env.DB.prepare(`
+      DELETE FROM sessions
+      WHERE user_id = ?
+        AND token_hash <> ?
+    `).bind(account.user_id, tokenHash)
+  ]);
+
+  return json({
+    sucesso: true,
+    mensagem: "Senha alterada. As outras sessões foram encerradas."
+  });
+}
+
 export async function handleAuth(request, env) {
   if (!env.DB) {
     return json({
@@ -469,6 +586,13 @@ export async function handleAuth(request, env) {
 
     if (path === "/api/auth/logout" && request.method === "POST") {
       return await logout(request, env);
+    }
+
+    if (
+      path === "/api/auth/change-password" &&
+      request.method === "POST"
+    ) {
+      return await changePassword(request, env);
     }
 
     return json({
