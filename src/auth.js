@@ -1,5 +1,4 @@
 
-
 const SESSION_COOKIE = "__Host-yumi_session";
 const SESSION_DAYS = 30;
 const PBKDF2_ITERATIONS = 100000;
@@ -17,7 +16,6 @@ function json(data, status = 200, headers = {}) {
 
 function isSameOrigin(request) {
   const origin = request.headers.get("Origin");
-
   if (!origin) return false;
 
   try {
@@ -27,7 +25,6 @@ function isSameOrigin(request) {
   }
 }
 
-// Verifica o limite configurado no Cloudflare.
 async function checkRateLimit(binding, key) {
   if (!binding) {
     return json({
@@ -41,10 +38,8 @@ async function checkRateLimit(binding, key) {
   if (!result.success) {
     return json({
       sucesso: false,
-      erro: "Muitas tentativas. Aguarde um minuto e tente novamente."
-    }, 429, {
-      "Retry-After": "60"
-    });
+      erro: "Muitas tentativas. Aguarde um minuto."
+    }, 429, { "Retry-After": "60" });
   }
 
   return null;
@@ -122,6 +117,14 @@ function normalizeEmail(value) {
   return String(value || "").trim().toLowerCase();
 }
 
+function normalizeUsername(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function validUsername(value) {
+  return /^[a-z0-9_]{3,20}$/.test(value);
+}
+
 function getClientIP(request) {
   return request.headers.get("CF-Connecting-IP") || "unknown";
 }
@@ -135,11 +138,11 @@ async function createSession(userId, env) {
   const now = Math.floor(Date.now() / 1000);
   const expires = now + SESSION_DAYS * 86400;
 
-  await env.DB.prepare(
-    `INSERT INTO sessions
+  await env.DB.prepare(`
+    INSERT INTO sessions
     (id, user_id, token_hash, expires_at, created_at)
-    VALUES (?, ?, ?, ?, ?)`
-  ).bind(
+    VALUES (?, ?, ?, ?, ?)
+  `).bind(
     crypto.randomUUID(),
     userId,
     tokenHash,
@@ -151,12 +154,9 @@ async function createSession(userId, env) {
 }
 
 async function register(request, env) {
-  // Limite de cadastros por IP.
-  const ip = getClientIP(request);
-
   const ipLimit = await checkRateLimit(
     env.REGISTER_IP_LIMITER,
-    `register:${ip}`
+    `register:${getClientIP(request)}`
   );
 
   if (ipLimit) return ipLimit;
@@ -170,11 +170,19 @@ async function register(request, env) {
   }
 
   const nome = String(body.nome || "").trim();
+  const username = normalizeUsername(body.username);
   const email = normalizeEmail(body.email);
   const senha = String(body.senha || "");
 
   if (nome.length < 2 || nome.length > 60) {
     return json({ sucesso: false, erro: "Nome inválido." }, 400);
+  }
+
+  if (!validUsername(username)) {
+    return json({
+      sucesso: false,
+      erro: "O nome de usuário deve ter de 3 a 20 caracteres e usar apenas letras minúsculas, números ou _."
+    }, 400);
   }
 
   if (
@@ -191,14 +199,25 @@ async function register(request, env) {
     }, 400);
   }
 
-  const existente = await env.DB.prepare(
-    `SELECT id FROM auth_accounts
-     WHERE provider = 'email'
-     AND provider_user_id = ?
-     LIMIT 1`
-  ).bind(email).first();
+  const usernameExists = await env.DB.prepare(
+    "SELECT id FROM users WHERE username = ? LIMIT 1"
+  ).bind(username).first();
 
-  if (existente) {
+  if (usernameExists) {
+    return json({
+      sucesso: false,
+      erro: "Este nome de usuário já está em uso."
+    }, 409);
+  }
+
+  const emailExists = await env.DB.prepare(`
+    SELECT id FROM auth_accounts
+    WHERE provider = 'email'
+    AND provider_user_id = ?
+    LIMIT 1
+  `).bind(email).first();
+
+  if (emailExists) {
     return json({
       sucesso: false,
       erro: "Este e-mail já está cadastrado."
@@ -209,21 +228,22 @@ async function register(request, env) {
   const now = Math.floor(Date.now() / 1000);
   const resultado = await passwordHash(senha);
 
-  const hash = `pbkdf2$${PBKDF2_ITERATIONS}$${resultado.salt}$${resultado.hash}`;
+  const hash =
+    `pbkdf2$${PBKDF2_ITERATIONS}$${resultado.salt}$${resultado.hash}`;
 
   try {
     await env.DB.batch([
-      env.DB.prepare(
-        `INSERT INTO users
-        (id, display_name, email, role, status, created_at, updated_at)
-        VALUES (?, ?, ?, 'user', 'active', ?, ?)`
-      ).bind(userId, nome, email, now, now),
+      env.DB.prepare(`
+        INSERT INTO users
+        (id, display_name, username, email, role, status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 'user', 'active', ?, ?)
+      `).bind(userId, nome, username, email, now, now),
 
-      env.DB.prepare(
-        `INSERT INTO auth_accounts
+      env.DB.prepare(`
+        INSERT INTO auth_accounts
         (id, user_id, provider, provider_user_id, password_hash, created_at)
-        VALUES (?, ?, 'email', ?, ?, ?)`
-      ).bind(
+        VALUES (?, ?, 'email', ?, ?, ?)
+      `).bind(
         crypto.randomUUID(),
         userId,
         email,
@@ -234,7 +254,7 @@ async function register(request, env) {
   } catch {
     return json({
       sucesso: false,
-      erro: "Não foi possível criar a conta."
+      erro: "Não foi possível criar a conta. Verifique se o usuário ou e-mail já existe."
     }, 409);
   }
 
@@ -245,6 +265,7 @@ async function register(request, env) {
     usuario: {
       id: userId,
       nome,
+      username,
       email,
       cargo: "user"
     }
@@ -254,12 +275,9 @@ async function register(request, env) {
 }
 
 async function login(request, env) {
-  // Limite geral por IP.
-  const ip = getClientIP(request);
-
   const ipLimit = await checkRateLimit(
     env.LOGIN_IP_LIMITER,
-    `login:${ip}`
+    `login:${getClientIP(request)}`
   );
 
   if (ipLimit) return ipLimit;
@@ -272,18 +290,23 @@ async function login(request, env) {
     return json({ sucesso: false, erro: "JSON inválido." }, 400);
   }
 
-  const email = normalizeEmail(body.email);
+  const identificador = String(
+    body.identificador || body.email || ""
+  ).trim();
+
   const senha = String(body.senha || "");
 
-  if (!email || !senha || senha.length > 128) {
+  if (!identificador || !senha || senha.length > 128) {
     return json({
       sucesso: false,
-      erro: "E-mail ou senha inválidos."
+      erro: "Usuário, e-mail ou senha inválidos."
     }, 400);
   }
 
-  // Limite individual por e-mail.
-  const emailHash = await sha256(email);
+  const normalizedEmail = normalizeEmail(identificador);
+  const normalizedUsername = normalizeUsername(identificador);
+
+  const emailHash = await sha256(identificador.toLowerCase());
 
   const emailLimit = await checkRateLimit(
     env.LOGIN_EMAIL_LIMITER,
@@ -292,20 +315,30 @@ async function login(request, env) {
 
   if (emailLimit) return emailLimit;
 
-  const account = await env.DB.prepare(
-    `SELECT users.id, users.display_name, users.email,
-            users.role, users.status, auth_accounts.password_hash
-     FROM auth_accounts
-     JOIN users ON users.id = auth_accounts.user_id
-     WHERE auth_accounts.provider = 'email'
-     AND auth_accounts.provider_user_id = ?
-     LIMIT 1`
-  ).bind(email).first();
+  const account = await env.DB.prepare(`
+    SELECT
+      users.id,
+      users.display_name,
+      users.username,
+      users.email,
+      users.role,
+      users.status,
+      auth_accounts.password_hash
+    FROM users
+    JOIN auth_accounts
+      ON auth_accounts.user_id = users.id
+    WHERE auth_accounts.provider = 'email'
+      AND (
+        auth_accounts.provider_user_id = ?
+        OR users.username = ?
+      )
+    LIMIT 1
+  `).bind(normalizedEmail, normalizedUsername).first();
 
   if (!account || account.status !== "active") {
     return json({
       sucesso: false,
-      erro: "E-mail ou senha incorretos."
+      erro: "Usuário, e-mail ou senha incorretos."
     }, 401);
   }
 
@@ -329,7 +362,7 @@ async function login(request, env) {
   if (resultado.hash !== expected) {
     return json({
       sucesso: false,
-      erro: "E-mail ou senha incorretos."
+      erro: "Usuário, e-mail ou senha incorretos."
     }, 401);
   }
 
@@ -340,6 +373,7 @@ async function login(request, env) {
     usuario: {
       id: account.id,
       nome: account.display_name,
+      username: account.username,
       email: account.email,
       cargo: account.role
     }
@@ -358,15 +392,20 @@ async function me(request, env) {
   const tokenHash = await sha256(token);
   const now = Math.floor(Date.now() / 1000);
 
-  const user = await env.DB.prepare(
-    `SELECT users.id, users.display_name, users.email, users.role
-     FROM sessions
-     JOIN users ON users.id = sessions.user_id
-     WHERE sessions.token_hash = ?
-     AND sessions.expires_at > ?
-     AND users.status = 'active'
-     LIMIT 1`
-  ).bind(tokenHash, now).first();
+  const user = await env.DB.prepare(`
+    SELECT
+      users.id,
+      users.display_name,
+      users.username,
+      users.email,
+      users.role
+    FROM sessions
+    JOIN users ON users.id = sessions.user_id
+    WHERE sessions.token_hash = ?
+      AND sessions.expires_at > ?
+      AND users.status = 'active'
+    LIMIT 1
+  `).bind(tokenHash, now).first();
 
   if (!user) {
     return json({ sucesso: false, usuario: null }, 401);
@@ -377,6 +416,7 @@ async function me(request, env) {
     usuario: {
       id: user.id,
       nome: user.display_name,
+      username: user.username,
       email: user.email,
       cargo: user.role
     }
