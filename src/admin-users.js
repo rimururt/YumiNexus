@@ -1,10 +1,6 @@
 
 import { getAuthenticatedUser } from "./security.js";
-
-const FOUNDERS = [
-  "f85e1c0c-a875-4a86-8452-169e8d535117",
-  "9dca08fc-f00b-4125-b94e-46e2f6f4db28"
-];
+import { hasAdminPermission } from "./admin-access.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -33,15 +29,16 @@ export async function handleAdminUsers(request, env) {
     }, 401);
   }
 
-  if (user.role !== "founder" || !FOUNDERS.includes(user.id)) {
+  if (!hasAdminPermission(user, "users.view")) {
     return json({
       sucesso: false,
-      erro: "Apenas os fundadores podem consultar os usuários."
+      erro: "Seu cargo não permite consultar os usuários."
     }, 403);
   }
 
   try {
     const url = new URL(request.url);
+
     const busca = String(url.searchParams.get("q") || "")
       .trim()
       .slice(0, 80);
@@ -57,7 +54,6 @@ export async function handleAdminUsers(request, env) {
     );
 
     const offset = (pagina - 1) * limite;
-
     const filtro = `%${busca}%`;
 
     const [total, resultado] = await Promise.all([
@@ -84,7 +80,13 @@ export async function handleAdminUsers(request, env) {
            OR email LIKE ?
         ORDER BY created_at DESC
         LIMIT ? OFFSET ?
-      `).bind(filtro, filtro, filtro, limite, offset).all()
+      `).bind(
+        filtro,
+        filtro,
+        filtro,
+        limite,
+        offset
+      ).all()
     ]);
 
     return json({
@@ -106,7 +108,7 @@ export async function handleAdminUsers(request, env) {
       }
     });
 
-  } catch (error) {
+  } catch {
     return json({
       sucesso: false,
       erro: "Não foi possível carregar os usuários."
