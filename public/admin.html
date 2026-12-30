@@ -53,6 +53,7 @@
           <h2>Estatísticas da plataforma</h2>
           <p>Dados consultados diretamente no banco de dados.</p>
         </div>
+
         <button type="button" id="refresh-stats" class="admin-refresh">
           Atualizar
         </button>
@@ -100,12 +101,12 @@
           <span class="admin-option-link">Abrir central →</span>
         </a>
 
-        <article class="admin-option admin-option-disabled">
+        <a href="#admin-users" class="admin-option">
           <span class="admin-option-icon">👥</span>
           <h3>Usuários</h3>
-          <p>Gerenciamento de contas e usuários.</p>
-          <span class="admin-option-link">Em desenvolvimento</span>
-        </article>
+          <p>Consulte e pesquise contas cadastradas.</p>
+          <span class="admin-option-link">Gerenciar usuários →</span>
+        </a>
 
         <article class="admin-option admin-option-disabled">
           <span class="admin-option-icon">📊</span>
@@ -113,6 +114,50 @@
           <p>Relatórios detalhados da plataforma.</p>
           <span class="admin-option-link">Em desenvolvimento</span>
         </article>
+      </div>
+    </section>
+
+    <section class="admin-section" id="admin-users">
+      <div class="admin-section-heading">
+        <div>
+          <h2>Gerenciamento de usuários</h2>
+          <p>Consulte as contas cadastradas na plataforma.</p>
+        </div>
+
+        <button type="button" id="refresh-users" class="admin-refresh">
+          Atualizar lista
+        </button>
+      </div>
+
+      <div class="admin-users-toolbar">
+        <label for="user-search">Pesquisar usuários</label>
+        <input
+          type="search"
+          id="user-search"
+          placeholder="Nome, username ou e-mail..."
+          maxlength="80"
+          autocomplete="off"
+        >
+      </div>
+
+      <p id="users-message" class="admin-stats-message" role="status">
+        Carregando usuários...
+      </p>
+
+      <div class="admin-users-list" id="admin-users-list">
+        <p class="admin-empty">Carregando lista...</p>
+      </div>
+
+      <div class="admin-pagination">
+        <button type="button" id="users-prev" class="admin-refresh" disabled>
+          ← Anterior
+        </button>
+
+        <span id="users-page-info">Página 1</span>
+
+        <button type="button" id="users-next" class="admin-refresh" disabled>
+          Próxima →
+        </button>
       </div>
     </section>
 
