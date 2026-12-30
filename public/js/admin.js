@@ -241,16 +241,35 @@ function criarTexto(tag, classe, valor) {
   return elemento;
 }
 
+// CORREÇÃO: aceita timestamps em segundos ou milissegundos.
 function formatarData(valor) {
   if (!valor) return "Data não informada";
 
-  const data = new Date(valor);
+  let data;
 
-  if (Number.isNaN(data.getTime())) {
-    return String(valor);
+  if (
+    typeof valor === "number" ||
+    /^\d+$/.test(String(valor))
+  ) {
+    let timestamp = Number(valor);
+
+    if (timestamp < 100000000000) {
+      timestamp *= 1000;
+    }
+
+    data = new Date(timestamp);
+  } else {
+    data = new Date(valor);
   }
 
-  return data.toLocaleString("pt-BR");
+  if (Number.isNaN(data.getTime())) {
+    return "Data não informada";
+  }
+
+  return data.toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short"
+  });
 }
 
 function renderizarUsuarios(usuarios) {
