@@ -21,9 +21,7 @@
       margin-bottom: 35px;
     }
 
-    .admin-heading h1 {
-      margin: 12px 0;
-    }
+    .admin-heading h1 { margin: 12px 0; }
 
     .admin-panel {
       padding: 25px;
@@ -33,16 +31,15 @@
       margin-bottom: 25px;
     }
 
-    .admin-panel h2 {
-      margin-top: 0;
-    }
+    .admin-panel h2 { margin-top: 0; }
 
     .admin-form {
       display: grid;
       gap: 18px;
     }
 
-    .admin-form label {
+    .admin-form label,
+    .search-label {
       display: grid;
       gap: 8px;
       color: #c7c3d8;
@@ -50,7 +47,8 @@
     }
 
     .admin-form select,
-    .admin-form input {
+    .admin-form input,
+    .search-input {
       width: 100%;
       padding: 13px;
       color: white;
@@ -58,10 +56,12 @@
       border: 1px solid #ffffff25;
       border-radius: 8px;
       outline: none;
+      box-sizing: border-box;
     }
 
     .admin-form select:focus,
-    .admin-form input:focus {
+    .admin-form input:focus,
+    .search-input:focus {
       border-color: #a78bfa;
     }
 
@@ -80,13 +80,8 @@
       font-weight: bold;
     }
 
-    .grant-button {
-      background: #6750d8;
-    }
-
-    .revoke-button {
-      background: #9b354b;
-    }
+    .grant-button { background: #6750d8; }
+    .revoke-button { background: #9b354b; }
 
     .admin-button:disabled {
       opacity: .5;
@@ -135,19 +130,32 @@
       white-space: nowrap;
     }
 
-    .state-active {
-      color: #86efac;
-    }
-
-    .state-inactive {
-      color: #fca5a5;
-    }
+    .state-active { color: #86efac; }
+    .state-inactive { color: #fca5a5; }
 
     .back-link {
       display: inline-block;
       margin-bottom: 20px;
       color: #b7a5ff;
       text-decoration: none;
+    }
+
+    .search-area {
+      margin: 20px 0;
+    }
+
+    .search-count {
+      color: #9995ae;
+      font-size: 12px;
+      margin-top: 9px;
+    }
+
+    .empty-result {
+      padding: 20px;
+      text-align: center;
+      color: #9995ae;
+      background: #0b0b14;
+      border-radius: 10px;
     }
 
     @media (max-width: 600px) {
@@ -158,13 +166,8 @@
         flex-direction: column;
       }
 
-      .admin-actions {
-        flex-direction: column;
-      }
-
-      .admin-button {
-        width: 100%;
-      }
+      .admin-actions { flex-direction: column; }
+      .admin-button { width: 100%; }
     }
   </style>
 </head>
@@ -183,6 +186,17 @@
       <h2>Conceder ou revogar acesso</h2>
 
       <form class="admin-form" id="permission-form">
+        <label class="search-label">
+          Pesquisar usuário
+          <input
+            type="search"
+            class="search-input"
+            id="user-search"
+            placeholder="Digite o nome ou e-mail..."
+            autocomplete="off"
+          >
+        </label>
+
         <label>
           Usuário
           <select id="user-select" required>
@@ -199,10 +213,7 @@
 
         <label>
           Expiração (opcional)
-          <input
-            type="datetime-local"
-            id="expiration"
-          >
+          <input type="datetime-local" id="expiration">
         </label>
 
         <div class="admin-actions">
@@ -224,12 +235,7 @@
         </div>
       </form>
 
-      <div
-        class="admin-message"
-        id="message"
-        role="status"
-        aria-live="polite"
-      >
+      <div class="admin-message" id="message" role="status" aria-live="polite">
         Carregando dados...
       </div>
     </section>
@@ -237,6 +243,21 @@
     <section class="admin-panel">
       <h2>Permissões cadastradas</h2>
       <p>Estado atual dos acessos de cada usuário.</p>
+
+      <div class="search-area">
+        <label class="search-label">
+          Pesquisar nas permissões
+          <input
+            type="search"
+            class="search-input"
+            id="access-search"
+            placeholder="Pesquisar usuário ou módulo..."
+            autocomplete="off"
+          >
+        </label>
+
+        <div class="search-count" id="search-count"></div>
+      </div>
 
       <div class="access-list" id="access-list">
         Carregando permissões...
@@ -252,6 +273,9 @@
     const expiration = document.getElementById("expiration");
     const message = document.getElementById("message");
     const accessList = document.getElementById("access-list");
+    const userSearch = document.getElementById("user-search");
+    const accessSearch = document.getElementById("access-search");
+    const searchCount = document.getElementById("search-count");
 
     let dados = {
       usuarios: [],
@@ -265,8 +289,15 @@
 
     function formatarData(timestamp) {
       if (!timestamp) return "Sem expiração";
-
       return new Date(timestamp * 1000).toLocaleString("pt-BR");
+    }
+
+    function normalizar(texto) {
+      return String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
     }
 
     async function carregarDados() {
@@ -309,6 +340,9 @@
     }
 
     function preencherUsuarios() {
+      const pesquisa = normalizar(userSearch.value);
+      const selecaoAnterior = userSelect.value;
+
       userSelect.replaceChildren();
 
       const placeholder = document.createElement("option");
@@ -316,13 +350,27 @@
       placeholder.textContent = "Selecione um usuário";
       userSelect.appendChild(placeholder);
 
-      dados.usuarios.forEach(usuario => {
+      const usuariosFiltrados = dados.usuarios.filter(usuario => {
+        const nome = normalizar(usuario.nome);
+        const email = normalizar(usuario.email);
+
+        return nome.includes(pesquisa) || email.includes(pesquisa);
+      });
+
+      usuariosFiltrados.forEach(usuario => {
         const option = document.createElement("option");
         option.value = usuario.id;
-        option.textContent =
-          usuario.nome + " — " + usuario.email;
+        option.textContent = usuario.nome + " — " + usuario.email;
         userSelect.appendChild(option);
       });
+
+      if (usuariosFiltrados.some(usuario => usuario.id === selecaoAnterior)) {
+        userSelect.value = selecaoAnterior;
+      }
+
+      if (usuariosFiltrados.length === 0) {
+        placeholder.textContent = "Nenhum usuário encontrado";
+      }
     }
 
     function preencherModulos() {
@@ -344,8 +392,20 @@
     function renderizarAcessos() {
       accessList.replaceChildren();
 
+      const pesquisa = normalizar(accessSearch.value);
+      let quantidade = 0;
+
       dados.usuarios.forEach(usuario => {
         dados.modulos.forEach(modulo => {
+          const textoPesquisa = normalizar(
+            usuario.nome + " " +
+            usuario.email + " " +
+            modulo.nome + " " +
+            modulo.id
+          );
+
+          if (!textoPesquisa.includes(pesquisa)) return;
+
           const acesso = dados.acessos.find(item =>
             item.usuario_id === usuario.id &&
             item.modulo_id === modulo.id
@@ -381,11 +441,20 @@
 
           item.append(info, estado);
           accessList.appendChild(item);
+          quantidade++;
         });
       });
 
-      if (!dados.usuarios.length || !dados.modulos.length) {
-        accessList.textContent = "Nenhum registro disponível.";
+      searchCount.textContent =
+        quantidade + (quantidade === 1
+          ? " resultado encontrado"
+          : " resultados encontrados");
+
+      if (quantidade === 0) {
+        const vazio = document.createElement("div");
+        vazio.className = "empty-result";
+        vazio.textContent = "Nenhum resultado encontrado.";
+        accessList.appendChild(vazio);
       }
     }
 
@@ -403,7 +472,10 @@
       if (ativo && expiration.value) {
         const date = new Date(expiration.value);
 
-        if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
+        if (
+          Number.isNaN(date.getTime()) ||
+          date.getTime() <= Date.now()
+        ) {
           mostrarMensagem("Escolha uma data futura válida.");
           return;
         }
@@ -441,11 +513,15 @@
           return;
         }
 
+        if (response.status === 403) {
+          throw new Error("Acesso restrito aos fundadores.");
+        }
+
         if (!response.ok || !result.sucesso) {
           throw new Error(result.erro || "Não foi possível salvar.");
         }
 
-        mostrarMensagem(result.mensagem);
+        mostrarMensagem(result.mensagem || "Permissão atualizada.");
         await carregarDados();
 
       } catch (error) {
@@ -455,6 +531,9 @@
         revokeButton.disabled = false;
       }
     }
+
+    userSearch.addEventListener("input", preencherUsuarios);
+    accessSearch.addEventListener("input", renderizarAcessos);
 
     document.getElementById("grant-button")
       .addEventListener("click", () => alterarAcesso(true));
