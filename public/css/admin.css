@@ -140,7 +140,7 @@
 
 .admin-refresh:disabled {
   opacity: .6;
-  cursor: wait;
+  cursor: not-allowed;
 }
 
 .admin-stats-grid {
@@ -219,6 +219,126 @@ a.admin-option:hover {
   opacity: .65;
 }
 
+.admin-users-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-width: 520px;
+}
+
+.admin-users-toolbar label {
+  color: #c8c3d8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin-users-toolbar input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 15px;
+  border: 1px solid #39334d;
+  border-radius: 10px;
+  outline: none;
+  background: #14131e;
+  color: #f5f5fa;
+  font: inherit;
+}
+
+.admin-users-toolbar input:focus {
+  border-color: #9272ed;
+  box-shadow: 0 0 0 3px #9272ed22;
+}
+
+.admin-users-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.admin-user-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px;
+  border: 1px solid #292638;
+  border-radius: 13px;
+  background: #14131e;
+}
+
+.admin-user-main {
+  min-width: 0;
+}
+
+.admin-user-name {
+  display: block;
+  color: #f5f5fa;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-user-username,
+.admin-user-email,
+.admin-user-date {
+  display: block;
+  margin-top: 5px;
+  color: #a6a4b5;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.admin-user-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.admin-user-badge {
+  display: inline-block;
+  padding: 6px 9px;
+  border: 1px solid #51436f;
+  border-radius: 20px;
+  background: #211b32;
+  color: #d4c7ff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-user-badge.active {
+  border-color: #286b4d;
+  background: #153526;
+  color: #8ee0b3;
+}
+
+.admin-user-badge.inactive {
+  border-color: #70434b;
+  background: #351d24;
+  color: #f1a5b0;
+}
+
+.admin-empty {
+  padding: 25px;
+  border: 1px dashed #39334d;
+  border-radius: 12px;
+  color: #a6a4b5;
+  text-align: center;
+}
+
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 22px;
+}
+
+.admin-pagination span {
+  color: #aaa5bd;
+  font-size: 13px;
+}
+
 .admin-footer {
   margin-top: 55px;
   padding-top: 20px;
@@ -255,11 +375,29 @@ a.admin-option:hover {
   .admin-stat-card {
     padding: 20px;
   }
+
+  .admin-user-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-user-meta {
+    justify-content: flex-start;
+  }
 }
 
 @media (max-width: 420px) {
   .admin-section-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .admin-pagination {
+    gap: 8px;
+  }
+
+  .admin-pagination .admin-refresh {
+    padding: 9px 10px;
+    font-size: 11px;
   }
 }
