@@ -1,6 +1,7 @@
 
 import { handleAuth } from "./auth.js";
 import { getAuthenticatedUser } from "./security.js";
+import { getAdminAccess } from "./admin-access.js";
 import { handleModuleAdmin } from "./module-admin.js";
 import { handleAvatar } from "./avatar.js";
 import { handleAdminStats } from "./admin-stats.js";
@@ -220,6 +221,35 @@ export default {
       });
     }
 
+    // ACESSO AO PAINEL ADMINISTRATIVO
+    if (url.pathname === "/api/admin/access") {
+      if (request.method !== "GET") {
+        return json({
+          sucesso: false,
+          erro: "Método não permitido."
+        }, 405);
+      }
+
+      const auth = await requireUser(request, env);
+      if (!auth.autorizado) return auth.response;
+
+      const access = getAdminAccess(auth.user);
+
+      if (!access.authorized) {
+        return json({
+          sucesso: false,
+          erro: "Seu cargo não possui acesso ao painel."
+        }, 403);
+      }
+
+      return json({
+        sucesso: true,
+        cargo: access.role,
+        cargo_nome: access.label,
+        permissoes: access.permissions
+      });
+    }
+
     // ADMINISTRAÇÃO DE PERMISSÕES
     if (url.pathname === "/api/admin/modules/access") {
       return handleModuleAdmin(request, env);
@@ -258,12 +288,12 @@ export default {
           {
             id: "automations",
             nome: "Yumi Automations",
-            descricao: "Criação e gerenciamento de automações."
+            descricao: "Organização e gerenciamento de tarefas automatizadas."
           },
           {
             id: "projects",
             nome: "Yumi Projects",
-            descricao: "Organização e gerenciamento de projetos."
+            descricao: "Organização e gerenciamento de projetos digitais."
           }
         ]
       });
