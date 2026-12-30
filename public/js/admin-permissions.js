@@ -33,6 +33,62 @@ function normalizar(texto) {
     .trim();
 }
 
+function mostrarAvatar(dataUrl) {
+  const image = document.getElementById("admin-avatar-image");
+  const placeholder = document.getElementById("admin-avatar-placeholder");
+
+  if (dataUrl) {
+    image.src = dataUrl;
+    image.hidden = false;
+    placeholder.hidden = true;
+
+    image.onerror = () => {
+      image.hidden = true;
+      placeholder.hidden = false;
+    };
+  } else {
+    image.removeAttribute("src");
+    image.hidden = true;
+    placeholder.hidden = false;
+  }
+}
+
+async function carregarPerfil() {
+  const response = await fetch("/api/auth/me", {
+    credentials: "same-origin",
+    cache: "no-store"
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !data.sucesso || !data.usuario) {
+    window.location.replace("/login.html");
+    return false;
+  }
+
+  document.getElementById("admin-profile-name").textContent =
+    data.usuario.nome || "Usuário";
+
+  try {
+    const avatarResponse = await fetch("/api/account/avatar", {
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+
+    if (avatarResponse.ok) {
+      const avatarData = await avatarResponse.json();
+
+      if (avatarData.sucesso) {
+        mostrarAvatar(avatarData.avatar || null);
+      }
+    }
+  } catch (error) {
+    console.error("Erro ao carregar foto:", error);
+  }
+
+  return true;
+}
+
 async function carregarDados() {
   try {
     const response = await fetch(API, {
@@ -248,6 +304,7 @@ async function alterarAcesso(ativo) {
 
     mostrarMensagem(result.mensagem || "Permissão atualizada.");
     await carregarDados();
+
   } catch (error) {
     mostrarMensagem(error.message);
   } finally {
@@ -265,4 +322,17 @@ document.getElementById("grant-button")
 document.getElementById("revoke-button")
   .addEventListener("click", () => alterarAcesso(false));
 
-carregarDados();
+async function iniciarCentral() {
+  try {
+    const autenticado = await carregarPerfil();
+
+    if (!autenticado) return;
+
+    await carregarDados();
+  } catch (error) {
+    mostrarMensagem("Não foi possível carregar sua conta.");
+    console.error(error);
+  }
+}
+
+iniciarCentral();
