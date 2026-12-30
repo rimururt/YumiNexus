@@ -1,0 +1,291 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b14">
+  <title>Minha conta | Yumi Nexus</title>
+  <link rel="stylesheet" href="/style.css">
+
+  <style>
+    .account-page {
+      max-width: 650px;
+      margin: 55px auto;
+      padding: 0 20px;
+    }
+
+    .account-card {
+      padding: 30px;
+      border: 1px solid #ffffff18;
+      border-radius: 15px;
+      background: #151522;
+    }
+
+    .account-card h2 {
+      margin-bottom: 8px;
+    }
+
+    .account-card p {
+      color: #aaa7bd;
+      margin-bottom: 25px;
+    }
+
+    .account-field {
+      margin-bottom: 20px;
+    }
+
+    .account-field label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: #c7c3d8;
+    }
+
+    .account-field input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ffffff25;
+      border-radius: 8px;
+      outline: none;
+      background: #0b0b14;
+      color: white;
+      font-size: 15px;
+    }
+
+    .account-field input:focus {
+      border-color: #a78bfa;
+    }
+
+    .account-field input:disabled {
+      opacity: .65;
+    }
+
+    .account-button {
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 8px;
+      background: linear-gradient(100deg, #a78bfa, #f0abfc);
+      color: #130f20;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .account-button:disabled {
+      opacity: .6;
+      cursor: wait;
+    }
+
+    .account-message {
+      margin-top: 16px;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .account-message.success {
+      color: #86efac;
+    }
+
+    .account-message.error {
+      color: #fca5a5;
+    }
+
+    .account-back {
+      display: inline-block;
+      margin-bottom: 25px;
+      color: #c4b5fd;
+    }
+
+    .account-note {
+      margin-top: 18px;
+      font-size: 12px;
+      color: #89869f;
+    }
+  </style>
+</head>
+
+<body>
+  <header class="topbar">
+    <a class="logo" href="/dashboard.html">
+      YUMI<span>NEXUS</span>
+    </a>
+
+    <nav>
+      <a class="top-link" href="/dashboard.html">Dashboard</a>
+    </nav>
+  </header>
+
+  <main class="account-page">
+    <a class="account-back" href="/dashboard.html">
+      ← Voltar ao dashboard
+    </a>
+
+    <div class="section-heading">
+      <span class="tag">CONFIGURAÇÕES</span>
+      <h2>Minha conta</h2>
+      <p>Consulte seus dados e gerencie seu nome de usuário.</p>
+    </div>
+
+    <section class="account-card">
+      <h2>Informações da conta</h2>
+      <p>Seus dados cadastrados no Yumi Nexus.</p>
+
+      <div class="account-field">
+        <label for="display-name">Nome de exibição</label>
+        <input id="display-name" type="text" disabled>
+      </div>
+
+      <div class="account-field">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" disabled>
+      </div>
+
+      <div class="account-field">
+        <label for="role">Cargo</label>
+        <input id="role" type="text" disabled>
+      </div>
+    </section>
+
+    <section class="account-card" style="margin-top:20px;">
+      <h2>Nome de usuário</h2>
+      <p>Seu nome de usuário é único e pode ser usado para entrar na conta.</p>
+
+      <form id="username-form">
+        <div class="account-field">
+          <label for="username">Nome de usuário</label>
+          <input
+            id="username"
+            type="text"
+            minlength="3"
+            maxlength="20"
+            pattern="[a-z0-9_]{3,20}"
+            autocomplete="username"
+            placeholder="seu_usuario"
+            required
+          >
+        </div>
+
+        <button class="account-button" id="save-button" type="submit">
+          Salvar alterações
+        </button>
+      </form>
+
+      <div id="message" class="account-message" role="status"></div>
+
+      <div class="account-note">
+        Use de 3 a 20 caracteres: letras minúsculas, números ou underline (_).
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const usernameInput = document.getElementById("username");
+    const saveButton = document.getElementById("save-button");
+    const message = document.getElementById("message");
+
+    function showMessage(text, type) {
+      message.textContent = text;
+      message.className = "account-message " + type;
+    }
+
+    async function loadAccount() {
+      try {
+        const response = await fetch("/api/account", {
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+
+        const data = await response.json();
+
+        if (
+          response.status === 401 ||
+          !response.ok ||
+          !data.sucesso ||
+          !data.usuario
+        ) {
+          window.location.replace("/login.html");
+          return;
+        }
+
+        document.getElementById("display-name").value =
+          data.usuario.nome || "";
+
+        document.getElementById("email").value =
+          data.usuario.email || "";
+
+        document.getElementById("role").value =
+          data.usuario.cargo || "";
+
+        usernameInput.value =
+          data.usuario.username || "";
+
+      } catch {
+        showMessage(
+          "Não foi possível carregar os dados da conta.",
+          "error"
+        );
+      }
+    }
+
+    document.getElementById("username-form")
+      .addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const username = usernameInput.value
+          .trim()
+          .toLowerCase();
+
+        if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+          showMessage(
+            "Use de 3 a 20 caracteres: letras minúsculas, números ou _.",
+            "error"
+          );
+          return;
+        }
+
+        saveButton.disabled = true;
+        saveButton.textContent = "Salvando...";
+        showMessage("", "");
+
+        try {
+          const response = await fetch("/api/account/username", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ username })
+          });
+
+          const data = await response.json();
+
+          if (!response.ok || !data.sucesso) {
+            showMessage(
+              data.erro || "Não foi possível salvar.",
+              "error"
+            );
+            return;
+          }
+
+          usernameInput.value = data.usuario.username;
+
+          showMessage(
+            data.mensagem || "Nome de usuário atualizado!",
+            "success"
+          );
+
+        } catch {
+          showMessage(
+            "Falha de conexão. Tente novamente.",
+            "error"
+          );
+        } finally {
+          saveButton.disabled = false;
+          saveButton.textContent = "Salvar alterações";
+        }
+      });
+
+    loadAccount();
+  </script>
+</body>
+</html>
