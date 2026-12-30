@@ -40,6 +40,10 @@ function configurarInterface() {
     'a[href="/admin-permissions.html"]'
   );
 
+  const teamLinks = document.querySelectorAll(
+    "#team-nav-link, #team-option"
+  );
+
   if (!temPermissao("users.view")) {
     ocultarElemento(usuariosSection);
 
@@ -54,6 +58,14 @@ function configurarInterface() {
 
   if (!temPermissao("permissions.manage")) {
     permissionsLinks.forEach(ocultarElemento);
+  }
+
+  if (temPermissao("team.manage")) {
+    teamLinks.forEach(elemento => {
+      elemento.hidden = false;
+    });
+  } else {
+    teamLinks.forEach(ocultarElemento);
   }
 
   const roleElement = document.getElementById("account-role");
