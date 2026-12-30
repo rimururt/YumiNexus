@@ -32,6 +32,51 @@
     </div>
 
     <section class="account-card">
+      <h2>Foto de perfil</h2>
+      <p>Personalize sua conta com uma imagem.</p>
+
+      <div class="avatar-editor">
+        <div class="avatar-preview" id="avatar-preview">
+          <span id="avatar-placeholder">YN</span>
+          <img id="avatar-image" alt="Foto de perfil" hidden>
+        </div>
+
+        <div class="avatar-actions">
+          <label class="account-button avatar-select" for="avatar-file">
+            Escolher imagem
+          </label>
+
+          <input
+            id="avatar-file"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            hidden
+          >
+
+          <button
+            class="avatar-remove"
+            id="avatar-remove"
+            type="button"
+            disabled
+          >
+            Remover foto
+          </button>
+        </div>
+      </div>
+
+      <div class="account-note">
+        Formatos aceitos: PNG, JPG e WebP. Tamanho máximo: 256 KB.
+      </div>
+
+      <div
+        id="avatar-message"
+        class="account-message"
+        role="status"
+        aria-live="polite"
+      ></div>
+    </section>
+
+    <section class="account-card account-card-spaced">
       <h2>Informações da conta</h2>
       <p>Seus dados cadastrados no Yumi Nexus.</p>
 
