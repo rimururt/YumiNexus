@@ -50,31 +50,21 @@ function criarSeletorCargo(membro) {
 
 function renderizarMembro(membro) {
   const item = criarElemento("article", "team-member");
-
   const info = criarElemento("div", "team-member-info");
 
   info.appendChild(
-    criarElemento(
-      "strong",
-      "team-member-name",
-      membro.nome || "Membro sem nome"
-    )
+    criarElemento("strong", "team-member-name",
+      membro.nome || "Membro sem nome")
   );
 
   info.appendChild(
-    criarElemento(
-      "span",
-      "team-member-username",
-      membro.username ? "@" + membro.username : "Sem username"
-    )
+    criarElemento("span", "team-member-username",
+      membro.username ? "@" + membro.username : "Sem username")
   );
 
   info.appendChild(
-    criarElemento(
-      "span",
-      "team-member-email",
-      membro.email || "E-mail não informado"
-    )
+    criarElemento("span", "team-member-email",
+      membro.email || "E-mail não informado")
   );
 
   const controls = criarElemento("div", "team-member-controls");
@@ -95,11 +85,10 @@ function renderizarMembro(membro) {
     );
   } else {
     const select = criarSeletorCargo(membro);
-
     const saveButton = criarElemento(
       "button",
       "team-save",
-      "Salvar cargo"
+      "Solicitar alteração"
     );
 
     saveButton.type = "button";
@@ -118,7 +107,6 @@ function renderizarMembro(membro) {
   }
 
   item.append(info, controls);
-
   return item;
 }
 
@@ -176,7 +164,8 @@ async function carregarEquipe() {
     renderizarEquipe(data.equipe);
 
     message.textContent =
-      (data.equipe || []).length + " membro(s) administrativo(s).";
+      (data.equipe || []).length +
+      " membro(s) administrativo(s).";
 
   } catch (error) {
     console.error("Erro ao carregar equipe:", error);
@@ -208,7 +197,7 @@ async function atualizarCargo(membro, select, button) {
 
   button.disabled = true;
   select.disabled = true;
-  button.textContent = "Salvando...";
+  button.textContent = "Enviando...";
 
   try {
     const response = await fetch("/api/admin/team", {
@@ -227,23 +216,25 @@ async function atualizarCargo(membro, select, button) {
 
     if (!response.ok || !data.sucesso) {
       throw new Error(
-        data.erro || "Não foi possível atualizar o cargo."
+        data.erro || "Não foi possível enviar a solicitação."
       );
     }
 
     message.textContent =
-      "Cargo de " + membro.nome + " atualizado para " +
-      CARGOS[novoCargo] + ".";
+      data.mensagem ||
+      "Solicitação enviada. Aguarde a aprovação de um fundador.";
 
-    await carregarEquipe();
+    select.value = select.dataset.originalRole;
+    select.disabled = false;
+    button.textContent = "Solicitação enviada";
 
   } catch (error) {
-    console.error("Erro ao atualizar cargo:", error);
+    console.error("Erro ao solicitar alteração:", error);
 
     message.textContent = error.message;
     select.disabled = false;
     button.disabled = false;
-    button.textContent = "Salvar cargo";
+    button.textContent = "Solicitar alteração";
   }
 }
 
