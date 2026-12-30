@@ -6,10 +6,67 @@ let paginaUsuarios = 1;
 let totalPaginasUsuarios = 1;
 let buscaUsuarios = "";
 let temporizadorBusca = null;
+let permissoesAdmin = [];
+
+function temPermissao(permissao) {
+  return permissoesAdmin.includes(permissao);
+}
 
 function mostrarErro(mensagem) {
   loading.hidden = false;
   loading.textContent = mensagem;
+}
+
+function ocultarElemento(elemento) {
+  if (elemento) elemento.hidden = true;
+}
+
+function configurarInterface() {
+  const usuariosSection = document.getElementById("admin-users");
+  const statsSection = document.getElementById("refresh-stats")?.closest(".admin-section");
+  const permissionsLinks = document.querySelectorAll(
+    'a[href="/admin-permissions.html"]'
+  );
+
+  if (!temPermissao("users.view")) {
+    ocultarElemento(usuariosSection);
+    document.querySelectorAll('a[href="#admin-users"]').forEach(ocultarElemento);
+  }
+
+  if (!temPermissao("stats.view")) {
+    ocultarElemento(statsSection);
+  }
+
+  if (!temPermissao("permissions.manage")) {
+    permissionsLinks.forEach(ocultarElemento);
+  }
+
+  const roleElement = document.getElementById("account-role");
+  const userRoleElement = document.querySelector(".admin-user-details span");
+
+  if (roleElement) {
+    roleElement.textContent = window.adminCargoNome;
+  }
+
+  if (userRoleElement) {
+    userRoleElement.textContent = window.adminCargoNome;
+  }
+
+  const quickPermissions = document.querySelector(
+    '.admin-option[href="/admin-permissions.html"]'
+  );
+
+  if (quickPermissions && !temPermissao("permissions.manage")) {
+    ocultarElemento(quickPermissions);
+  }
+
+  const quickUsers = document.querySelector(
+    '.admin-option[href="#admin-users"]'
+  );
+
+  if (quickUsers && !temPermissao("users.view")) {
+    ocultarElemento(quickUsers);
+  }
 }
 
 function mostrarAvatar(dataUrl) {
@@ -87,6 +144,8 @@ function formatarNumero(valor) {
 async function carregarEstatisticas() {
   const message = document.getElementById("stats-message");
   const button = document.getElementById("refresh-stats");
+
+  if (!temPermissao("stats.view")) return;
 
   const campos = {
     usuarios: document.getElementById("stat-users"),
@@ -243,6 +302,8 @@ function renderizarUsuarios(usuarios) {
 }
 
 async function carregarUsuarios() {
+  if (!temPermissao("users.view")) return;
+
   const message = document.getElementById("users-message");
   const button = document.getElementById("refresh-users");
   const previous = document.getElementById("users-prev");
@@ -314,27 +375,41 @@ async function carregarUsuarios() {
 
 async function iniciarPainel() {
   try {
-    const response = await fetch("/api/auth/me", {
+    const authResponse = await fetch("/api/auth/me", {
       credentials: "same-origin",
       cache: "no-store"
     });
 
-    const data = await response.json();
+    const authData = await authResponse.json();
 
-    if (!response.ok || !data.sucesso || !data.usuario) {
+    if (!authResponse.ok || !authData.sucesso || !authData.usuario) {
       window.location.replace("/login.html");
       return;
     }
 
-    const usuario = data.usuario;
+    const usuario = authData.usuario;
 
-    if (usuario.cargo !== "founder") {
+    const accessResponse = await fetch("/api/admin/access", {
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+
+    const accessData = await accessResponse.json();
+
+    if (!accessResponse.ok || !accessData.sucesso) {
       window.location.replace("/dashboard.html");
       return;
     }
 
+    permissoesAdmin = Array.isArray(accessData.permissoes)
+      ? accessData.permissoes
+      : [];
+
+    window.adminCargoNome =
+      accessData.cargo_nome || "Equipe administrativa";
+
     document.getElementById("admin-user-name").textContent =
-      usuario.nome || usuario.username || "Fundador";
+      usuario.nome || usuario.username || "Equipe";
 
     document.getElementById("admin-avatar-placeholder").textContent =
       (usuario.nome || usuario.username || "YN")
@@ -342,17 +417,25 @@ async function iniciarPainel() {
         .slice(0, 2)
         .toUpperCase();
 
-    document.getElementById("account-role").textContent = "Fundador";
+    configurarInterface();
 
     loading.hidden = true;
     dashboard.hidden = false;
 
-    await Promise.all([
+    const tarefas = [
       carregarAvatar(),
-      carregarStatus(),
-      carregarEstatisticas(),
-      carregarUsuarios()
-    ]);
+      carregarStatus()
+    ];
+
+    if (temPermissao("stats.view")) {
+      tarefas.push(carregarEstatisticas());
+    }
+
+    if (temPermissao("users.view")) {
+      tarefas.push(carregarUsuarios());
+    }
+
+    await Promise.all(tarefas);
 
   } catch (error) {
     console.error("Erro ao iniciar painel:", error);
