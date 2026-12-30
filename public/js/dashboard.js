@@ -16,7 +16,9 @@ function fecharMenu() {
 }
 
 menuToggle.addEventListener("click", () => {
-  document.body.classList.contains("menu-open") ? fecharMenu() : abrirMenu();
+  document.body.classList.contains("menu-open")
+    ? fecharMenu()
+    : abrirMenu();
 });
 
 menuClose.addEventListener("click", fecharMenu);
@@ -29,6 +31,47 @@ document.querySelectorAll(".sidebar a").forEach(link => {
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") fecharMenu();
 });
+
+function mostrarAvatar(dataUrl) {
+  const image = document.getElementById("dashboard-avatar-image");
+  const placeholder = document.getElementById("dashboard-avatar-placeholder");
+
+  if (!image || !placeholder) return;
+
+  if (dataUrl) {
+    image.src = dataUrl;
+    image.hidden = false;
+    placeholder.hidden = true;
+
+    image.onerror = () => {
+      image.hidden = true;
+      placeholder.hidden = false;
+    };
+  } else {
+    image.removeAttribute("src");
+    image.hidden = true;
+    placeholder.hidden = false;
+  }
+}
+
+async function carregarAvatar() {
+  try {
+    const response = await fetch("/api/account/avatar", {
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+
+    if (!response.ok) return;
+
+    const data = await response.json();
+
+    if (data.sucesso) {
+      mostrarAvatar(data.avatar || null);
+    }
+  } catch (error) {
+    console.error("Erro ao carregar foto de perfil:", error);
+  }
+}
 
 async function iniciarDashboard() {
   try {
@@ -44,7 +87,8 @@ async function iniciarDashboard() {
       return;
     }
 
-    document.getElementById("user-name").textContent = data.usuario.nome;
+    document.getElementById("user-name").textContent =
+      data.usuario.nome;
 
     if (data.usuario.cargo === "founder") {
       document.getElementById("permissions-link").hidden = false;
@@ -54,9 +98,15 @@ async function iniciarDashboard() {
     authStatus.hidden = true;
     dashboard.hidden = false;
 
-    await Promise.all([carregarStatus(), carregarModulos()]);
+    await Promise.all([
+      carregarStatus(),
+      carregarModulos(),
+      carregarAvatar()
+    ]);
+
   } catch {
-    authStatus.textContent = "Não foi possível verificar sua sessão. Tente novamente.";
+    authStatus.textContent =
+      "Não foi possível verificar sua sessão. Tente novamente.";
   }
 }
 
@@ -65,14 +115,20 @@ async function carregarStatus() {
   const message = document.getElementById("system-message");
 
   try {
-    const response = await fetch("/api/status", { cache: "no-store" });
+    const response = await fetch("/api/status", {
+      cache: "no-store"
+    });
+
     const data = await response.json();
 
-    status.textContent = response.ok && data.status === "online"
-      ? "Sistema online"
-      : "Sistema indisponível";
+    status.textContent =
+      response.ok && data.status === "online"
+        ? "Sistema online"
+        : "Sistema indisponível";
 
-    message.textContent = "Yumi Nexus versão " + (data.versao || "indefinida");
+    message.textContent =
+      "Yumi Nexus versão " + (data.versao || "indefinida");
+
   } catch {
     status.textContent = "Não foi possível verificar";
     message.textContent = "Falha ao consultar o servidor.";
@@ -90,7 +146,11 @@ async function carregarModulos() {
 
     const data = await response.json();
 
-    if (!response.ok || !data.sucesso || !Array.isArray(data.modulos)) {
+    if (
+      !response.ok ||
+      !data.sucesso ||
+      !Array.isArray(data.modulos)
+    ) {
       throw new Error("Não foi possível consultar as permissões.");
     }
 
@@ -116,40 +176,56 @@ async function carregarModulos() {
       descricao.textContent = modulo.descricao || "";
 
       const estado = document.createElement("span");
-      estado.className = "module-status " + (modulo.acesso ? "allowed" : "locked");
+      estado.className =
+        "module-status " +
+        (modulo.acesso ? "allowed" : "locked");
+
       estado.textContent = modulo.acesso
         ? "✓ ACESSO LIBERADO"
         : "🔒 ACESSO NÃO LIBERADO";
 
-      card.append(identificador, titulo, descricao, estado);
+      card.append(
+        identificador,
+        titulo,
+        descricao,
+        estado
+      );
+
       container.appendChild(card);
     });
 
     document.getElementById("updated-at").textContent =
       "Atualizado em " + new Date().toLocaleString("pt-BR");
+
   } catch (error) {
     container.replaceChildren();
 
     const aviso = document.createElement("p");
     aviso.className = "error-message";
-    aviso.textContent = error.message || "Erro ao carregar os módulos.";
+    aviso.textContent =
+      error.message || "Erro ao carregar os módulos.";
+
     container.appendChild(aviso);
   }
 }
 
-document.getElementById("logout-button").addEventListener("click", async () => {
-  const button = document.getElementById("logout-button");
-  button.disabled = true;
-  button.textContent = "Saindo...";
+document.getElementById("logout-button").addEventListener(
+  "click",
+  async () => {
+    const button = document.getElementById("logout-button");
 
-  try {
-    await fetch("/api/auth/logout", {
-      method: "POST",
-      credentials: "same-origin"
-    });
-  } finally {
-    window.location.replace("/login.html");
+    button.disabled = true;
+    button.textContent = "Saindo...";
+
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "same-origin"
+      });
+    } finally {
+      window.location.replace("/login.html");
+    }
   }
-});
+);
 
 iniciarDashboard();
