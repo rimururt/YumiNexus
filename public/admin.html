@@ -1,0 +1,90 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b14">
+  <title>Painel Administrativo | Yumi Nexus</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+
+  <script src="/js/admin.js" defer></script>
+</head>
+<body>
+  <main class="admin-dashboard" id="admin-dashboard" hidden>
+
+    <header class="admin-header">
+      <a href="/dashboard.html" class="admin-back">
+        ← Dashboard
+      </a>
+
+      <div class="admin-user">
+        <div class="admin-avatar">
+          <span id="admin-avatar-placeholder">YN</span>
+          <img id="admin-avatar-image" alt="Foto de perfil" hidden>
+        </div>
+
+        <span id="admin-user-name">Carregando...</span>
+      </div>
+    </header>
+
+    <section class="admin-welcome">
+      <span class="admin-tag">YUMI STUDIO · ADMINISTRAÇÃO</span>
+      <h1>Painel Administrativo</h1>
+      <p>Gerencie e acompanhe os recursos do Yumi Nexus.</p>
+    </section>
+
+    <section class="admin-overview">
+      <article class="admin-card">
+        <span class="admin-card-label">Sistema</span>
+        <strong id="system-status">Verificando...</strong>
+        <p id="system-version">Consultando versão...</p>
+      </article>
+
+      <article class="admin-card">
+        <span class="admin-card-label">Sua conta</span>
+        <strong id="account-role">Verificando...</strong>
+        <p>Permissão administrativa</p>
+      </article>
+    </section>
+
+    <section class="admin-section">
+      <h2>Gerenciamento</h2>
+
+      <div class="admin-grid">
+        <a href="/admin-permissions.html" class="admin-option">
+          <span class="admin-option-icon">⚙</span>
+          <h3>Permissões</h3>
+          <p>Libere ou revogue acesso aos módulos.</p>
+          <span class="admin-option-link">Abrir central →</span>
+        </a>
+
+        <article class="admin-option admin-option-disabled">
+          <span class="admin-option-icon">👥</span>
+          <h3>Usuários</h3>
+          <p>Gerenciamento de contas e usuários.</p>
+          <span class="admin-option-link">Em desenvolvimento</span>
+        </article>
+
+        <article class="admin-option admin-option-disabled">
+          <span class="admin-option-icon">📊</span>
+          <h3>Estatísticas</h3>
+          <p>Acompanhamento de uso da plataforma.</p>
+          <span class="admin-option-link">Em desenvolvimento</span>
+        </article>
+      </div>
+    </section>
+
+    <footer class="admin-footer">
+      Yumi Nexus · Área administrativa
+    </footer>
+
+  </main>
+
+  <div class="admin-loading" id="admin-loading">
+    Verificando acesso administrativo...
+  </div>
+</body>
+</html>
