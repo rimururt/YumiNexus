@@ -1,4 +1,3 @@
-
 const SESSION_COOKIE = "__Host-yumi_session";
 
 async function sha256(value) {
@@ -40,6 +39,7 @@ export async function getAuthenticatedUser(request, env) {
     SELECT
       users.id,
       users.display_name,
+      users.username,
       users.email,
       users.role
     FROM sessions
