@@ -7,13 +7,6 @@ const FOUNDERS = [
   "9dca08fc-f00b-4125-b94e-46e2f6f4db28"
 ];
 
-const ROLE_LABELS = {
-  founder: "Fundador",
-  admin: "Administrador",
-  moderator: "Moderador",
-  support: "Suporte"
-};
-
 const TEAM_ROLES = ["admin", "moderator", "support"];
 
 function json(data, status = 200) {
@@ -162,11 +155,7 @@ async function criarSolicitacao(request, env, user) {
     const active = body.active;
     const expiresAt = body.expires_at ?? null;
 
-    if (
-      !userId ||
-      !moduleId ||
-      typeof active !== "boolean"
-    ) {
+    if (!userId || !moduleId || typeof active !== "boolean") {
       return json({
         sucesso: false,
         erro: "Informe usuário, módulo e estado do acesso."
@@ -296,7 +285,9 @@ async function criarSolicitacao(request, env, user) {
       status: "pending"
     }, 201);
 
-  } catch {
+  } catch (error) {
+    console.error("Erro ao criar solicitação:", error);
+
     return json({
       sucesso: false,
       erro: "Não foi possível registrar a solicitação."
@@ -330,21 +321,31 @@ async function listarSolicitacoes(env) {
 
   return json({
     sucesso: true,
-    solicitacoes: result.results.map(item => ({
-      id: item.id,
-      tipo: item.request_type,
-      alvo_id: item.target_user_id,
-      alvo_nome: item.target_name,
-      dados: JSON.parse(item.payload_json),
-      solicitado_por: item.requested_by,
-      solicitante_nome: item.requester_name,
-      solicitado_em: item.requested_at,
-      status: item.status,
-      avaliado_por: item.reviewed_by,
-      avaliador_nome: item.reviewer_name,
-      avaliado_em: item.reviewed_at,
-      observacao: item.review_note
-    }))
+    solicitacoes: result.results.map(item => {
+      let dados = {};
+
+      try {
+        dados = JSON.parse(item.payload_json);
+      } catch {
+        dados = {};
+      }
+
+      return {
+        id: item.id,
+        tipo: item.request_type,
+        alvo_id: item.target_user_id,
+        alvo_nome: item.target_name,
+        dados,
+        solicitado_por: item.requested_by,
+        solicitante_nome: item.requester_name,
+        solicitado_em: item.requested_at,
+        status: item.status,
+        avaliado_por: item.reviewed_by,
+        avaliador_nome: item.reviewer_name,
+        avaliado_em: item.reviewed_at,
+        observacao: item.review_note
+      };
+    })
   });
 }
 
@@ -407,61 +408,146 @@ async function avaliarSolicitacao(request, env, founder) {
       }, 403);
     }
 
-    const payload = JSON.parse(approval.payload_json);
+    let payload;
+
+    try {
+      payload = JSON.parse(approval.payload_json);
+    } catch {
+      return json({
+        sucesso: false,
+        erro: "Dados da solicitação inválidos."
+      }, 400);
+    }
+
     const now = Math.floor(Date.now() / 1000);
 
-    if (decision === "approved") {
-      if (approval.request_type === "role_change") {
-        if (
-          !TEAM_ROLES.includes(payload.novo_cargo) ||
-          FOUNDERS.includes(payload.user_id)
-        ) {
-          return json({
-            sucesso: false,
-            erro: "Dados da alteração inválidos."
-          }, 400);
-        }
+    let claim;
 
-        const result = await env.DB.prepare(`
+    if (decision === "approved" && approval.request_type === "role_change") {
+      if (
+        !TEAM_ROLES.includes(payload.novo_cargo) ||
+        !payload.user_id ||
+        FOUNDERS.includes(payload.user_id)
+      ) {
+        return json({
+          sucesso: false,
+          erro: "Dados da alteração inválidos."
+        }, 400);
+      }
+
+      claim = env.DB.prepare(`
+        UPDATE admin_approval_requests
+        SET
+          status = 'approved',
+          reviewed_by = ?,
+          reviewed_at = ?,
+          review_note = ?
+        WHERE id = ?
+          AND status = 'pending'
+          AND EXISTS (
+            SELECT 1
+            FROM users
+            WHERE users.id = admin_approval_requests.target_user_id
+              AND users.role = ?
+              AND users.role <> 'founder'
+          )
+      `).bind(
+        founder.id,
+        now,
+        note || null,
+        requestId,
+        payload.cargo_anterior
+      );
+
+    } else if (
+      decision === "approved" &&
+      approval.request_type === "module_access"
+    ) {
+      if (
+        typeof payload.active !== "boolean" ||
+        !payload.user_id ||
+        !payload.module_id
+      ) {
+        return json({
+          sucesso: false,
+          erro: "Dados da permissão inválidos."
+        }, 400);
+      }
+
+      claim = env.DB.prepare(`
+        UPDATE admin_approval_requests
+        SET
+          status = 'approved',
+          reviewed_by = ?,
+          reviewed_at = ?,
+          review_note = ?
+        WHERE id = ?
+          AND status = 'pending'
+          AND EXISTS (
+            SELECT 1
+            FROM users
+            WHERE users.id = admin_approval_requests.target_user_id
+              AND users.status = 'active'
+          )
+          AND EXISTS (
+            SELECT 1
+            FROM modules
+            WHERE modules.id = ?
+              AND modules.active = 1
+          )
+      `).bind(
+        founder.id,
+        now,
+        note || null,
+        requestId,
+        payload.module_id
+      );
+
+    } else if (decision === "rejected") {
+      claim = env.DB.prepare(`
+        UPDATE admin_approval_requests
+        SET
+          status = 'rejected',
+          reviewed_by = ?,
+          reviewed_at = ?,
+          review_note = ?
+        WHERE id = ? AND status = 'pending'
+      `).bind(
+        founder.id,
+        now,
+        note || null,
+        requestId
+      );
+
+    } else {
+      return json({
+        sucesso: false,
+        erro: "Tipo de solicitação não reconhecido."
+      }, 400);
+    }
+
+    const statements = [claim];
+
+    if (decision === "approved" && approval.request_type === "role_change") {
+      statements.push(
+        env.DB.prepare(`
           UPDATE users
           SET role = ?, updated_at = ?
           WHERE id = ?
             AND role = ?
             AND role <> 'founder'
-            AND EXISTS (
-              SELECT 1
-              FROM admin_approval_requests
-              WHERE id = ?
-                AND status = 'pending'
-            )
         `).bind(
           payload.novo_cargo,
           now,
           payload.user_id,
-          payload.cargo_anterior,
-          requestId
-        ).run();
+          payload.cargo_anterior
+        )
+      );
+    }
 
-        if (!result.meta || result.meta.changes !== 1) {
-          return json({
-            sucesso: false,
-            erro: "O cargo mudou desde a solicitação. Atualize a solicitação."
-          }, 409);
-        }
-
-      } else if (approval.request_type === "module_access") {
-        if (
-          typeof payload.active !== "boolean" ||
-          !payload.user_id ||
-          !payload.module_id
-        ) {
-          return json({
-            sucesso: false,
-            erro: "Dados da permissão inválidos."
-          }, 400);
-        }
-
-        await env.DB.prepare(`
+    if (decision === "approved" && approval.request_type === "module_access") {
+      statements.push(
+        env.DB.prepare(`
           INSERT INTO user_module_access (
             id,
             user_id,
@@ -471,12 +557,7 @@ async function avaliarSolicitacao(request, env, founder) {
             active,
             created_at
           )
-          SELECT ?, ?, ?, ?, ?, ?, ?
-          WHERE EXISTS (
-            SELECT 1
-            FROM admin_approval_requests
-            WHERE id = ? AND status = 'pending'
-          )
+          VALUES (?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(user_id, module_id)
           DO UPDATE SET
             granted_by = excluded.granted_by,
@@ -489,38 +570,18 @@ async function avaliarSolicitacao(request, env, founder) {
           founder.id,
           payload.expires_at,
           payload.active ? 1 : 0,
-          now,
-          requestId
-        ).run();
-
-      } else {
-        return json({
-          sucesso: false,
-          erro: "Tipo de solicitação não reconhecido."
-        }, 400);
-      }
+          now
+        )
+      );
     }
 
-    const update = await env.DB.prepare(`
-      UPDATE admin_approval_requests
-      SET
-        status = ?,
-        reviewed_by = ?,
-        reviewed_at = ?,
-        review_note = ?
-      WHERE id = ? AND status = 'pending'
-    `).bind(
-      decision,
-      founder.id,
-      now,
-      note || null,
-      requestId
-    ).run();
+    const results = await env.DB.batch(statements);
+    const claimResult = results[0];
 
-    if (!update.meta || update.meta.changes !== 1) {
+    if (!claimResult.meta || claimResult.meta.changes !== 1) {
       return json({
         sucesso: false,
-        erro: "Esta solicitação já foi avaliada por outro Fundador."
+        erro: "A solicitação já foi avaliada ou os dados de origem mudaram."
       }, 409);
     }
 
@@ -543,7 +604,11 @@ async function avaliarSolicitacao(request, env, founder) {
       decision,
       founder.id,
       approval.target_user_id,
-      JSON.stringify(payload.cargo_anterior || payload.acesso_anterior || null),
+      JSON.stringify(
+        payload.cargo_anterior ||
+        payload.acesso_anterior ||
+        null
+      ),
       JSON.stringify(
         decision === "approved"
           ? payload.novo_cargo || {
