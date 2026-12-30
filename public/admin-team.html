@@ -1,0 +1,68 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b14">
+  <title>Gerenciar equipe | Yumi Nexus</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/admin-team.css">
+
+  <script src="/js/admin-team.js" defer></script>
+</head>
+<body>
+  <div class="admin-loading" id="team-loading">
+    Verificando acesso aos controles da equipe...
+  </div>
+
+  <main class="team-page" id="team-page" hidden>
+    <header class="team-header">
+      <div>
+        <span class="team-eyebrow">YUMI NEXUS · ADMINISTRAÇÃO</span>
+        <h1>Gerenciamento da equipe</h1>
+        <p>Consulte os membros e gerencie os cargos administrativos.</p>
+      </div>
+
+      <a class="admin-refresh" href="/admin.html">
+        ← Voltar ao painel
+      </a>
+    </header>
+
+    <section class="team-notice">
+      <strong>Área exclusiva dos Fundadores</strong>
+      <p>
+        Os cargos dos Fundadores são protegidos. Não é possível
+        promover outros membros a Fundador por esta página.
+      </p>
+    </section>
+
+    <section class="team-section">
+      <div class="team-section-heading">
+        <div>
+          <h2>Membros administrativos</h2>
+          <p>Fundadores, Administradores, Moderadores e Suporte.</p>
+        </div>
+
+        <button type="button" class="admin-refresh" id="refresh-team">
+          Atualizar equipe
+        </button>
+      </div>
+
+      <p class="admin-stats-message" id="team-message" role="status">
+        Carregando equipe...
+      </p>
+
+      <div class="team-list" id="team-list">
+        <p class="admin-empty">Carregando membros...</p>
+      </div>
+    </section>
+
+    <footer class="admin-footer">
+      Yumi Nexus · Gerenciamento da equipe
+    </footer>
+  </main>
+</body>
+</html>
