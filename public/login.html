@@ -15,7 +15,6 @@
       padding: 24px;
       background: #090b16;
     }
-
     .auth-card {
       width: 100%;
       max-width: 420px;
@@ -25,30 +24,26 @@
       background: #121626;
       color: #fff;
     }
-
     .auth-card h1 {
       margin-bottom: 8px;
       font-size: 28px;
     }
-
     .auth-subtitle {
       color: #aab0c5;
       margin-bottom: 28px;
     }
-
     .auth-form {
       display: grid;
       gap: 16px;
     }
-
     .auth-form label {
       display: grid;
       gap: 8px;
       font-size: 14px;
     }
-
     .auth-form input {
       width: 100%;
+      box-sizing: border-box;
       padding: 13px;
       border: 1px solid #343b54;
       border-radius: 9px;
@@ -56,7 +51,6 @@
       color: white;
       font-size: 15px;
     }
-
     .auth-form button {
       padding: 14px;
       border: 0;
@@ -67,30 +61,26 @@
       font-weight: 700;
       cursor: pointer;
     }
-
     .auth-form button:disabled {
       opacity: .6;
       cursor: wait;
     }
-
     .auth-message {
       min-height: 20px;
       font-size: 14px;
       color: #ff9292;
     }
-
     .auth-links {
       margin-top: 22px;
       text-align: center;
       color: #aab0c5;
       font-size: 14px;
+      line-height: 2;
     }
-
     .auth-links a {
       color: #a997ff;
       text-decoration: none;
     }
-
     .auth-logo {
       color: #a997ff;
       font-weight: 800;
@@ -103,20 +93,19 @@
   <main class="auth-page">
     <section class="auth-card">
       <div class="auth-logo">YUMINEXUS</div>
-
       <h1>Bem-vindo de volta</h1>
       <p class="auth-subtitle">Entre na sua conta para continuar.</p>
 
       <form class="auth-form" id="loginForm">
         <label>
-          E-mail
+          E-mail ou nome de usuário
           <input
-            type="email"
-            id="email"
-            name="email"
-            placeholder="seu@email.com"
+            type="text"
+            id="identificador"
+            placeholder="seu@email.com ou seu_usuario"
             maxlength="254"
-            autocomplete="email"
+            autocomplete="username"
+            autocapitalize="none"
             required
           >
         </label>
@@ -126,7 +115,6 @@
           <input
             type="password"
             id="senha"
-            name="senha"
             placeholder="Sua senha"
             maxlength="128"
             autocomplete="current-password"
@@ -134,10 +122,7 @@
           >
         </label>
 
-        <button type="submit" id="loginButton">
-          Entrar
-        </button>
-
+        <button type="submit" id="loginButton">Entrar</button>
         <p class="auth-message" id="message" role="status"></p>
       </form>
 
@@ -159,18 +144,17 @@
       event.preventDefault();
 
       message.textContent = "";
+      message.style.color = "#ff9292";
       button.disabled = true;
       button.textContent = "Entrando...";
 
       try {
         const response = await fetch("/api/auth/login", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
+          headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
           body: JSON.stringify({
-            email: document.getElementById("email").value.trim(),
+            identificador: document.getElementById("identificador").value.trim(),
             senha: document.getElementById("senha").value
           })
         });
@@ -183,11 +167,9 @@
 
         message.style.color = "#80e6ad";
         message.textContent = "Login realizado! Redirecionando...";
-
         window.location.href = "/dashboard.html";
 
       } catch (error) {
-        message.style.color = "#ff9292";
         message.textContent = error.message;
       } finally {
         button.disabled = false;
