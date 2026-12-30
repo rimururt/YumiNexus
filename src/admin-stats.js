@@ -1,9 +1,6 @@
-import { getAuthenticatedUser } from "./security.js";
 
-const FOUNDERS = [
-  "f85e1c0c-a875-4a86-8452-169e8d535117",
-  "9dca08fc-f00b-4125-b94e-46e2f6f4db28"
-];
+import { getAuthenticatedUser } from "./security.js";
+import { hasAdminPermission } from "./admin-access.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -32,10 +29,10 @@ export async function handleAdminStats(request, env) {
     }, 401);
   }
 
-  if (user.role !== "founder" || !FOUNDERS.includes(user.id)) {
+  if (!hasAdminPermission(user, "stats.view")) {
     return json({
       sucesso: false,
-      erro: "Apenas os fundadores podem acessar as estatísticas."
+      erro: "Seu cargo não permite consultar as estatísticas."
     }, 403);
   }
 
@@ -80,7 +77,7 @@ export async function handleAdminStats(request, env) {
       atualizado_em: now
     });
 
-  } catch (error) {
+  } catch {
     return json({
       sucesso: false,
       erro: "Não foi possível carregar as estatísticas."
