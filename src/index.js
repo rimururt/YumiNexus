@@ -4,6 +4,7 @@ import { getAuthenticatedUser } from "./security.js";
 import { handleModuleAdmin } from "./module-admin.js";
 import { handleAvatar } from "./avatar.js";
 import { handleAdminStats } from "./admin-stats.js";
+import { handleAdminUsers } from "./admin-users.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -129,6 +130,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // AUTENTICAÇÃO
     if (url.pathname.startsWith("/api/auth/")) {
       return handleAuth(request, env);
     }
@@ -221,6 +223,11 @@ export default {
     // ADMINISTRAÇÃO DE PERMISSÕES
     if (url.pathname === "/api/admin/modules/access") {
       return handleModuleAdmin(request, env);
+    }
+
+    // GERENCIAMENTO DE USUÁRIOS
+    if (url.pathname === "/api/admin/users") {
+      return handleAdminUsers(request, env);
     }
 
     // ESTATÍSTICAS ADMINISTRATIVAS
