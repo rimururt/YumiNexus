@@ -7,118 +7,7 @@
   <meta name="theme-color" content="#0b0b14">
   <title>Minha conta | Yumi Nexus</title>
   <link rel="stylesheet" href="/style.css">
-
-  <style>
-    .account-page {
-      max-width: 650px;
-      margin: 55px auto;
-      padding: 0 20px 50px;
-    }
-
-    .account-card {
-      padding: 30px;
-      border: 1px solid #ffffff18;
-      border-radius: 15px;
-      background: #151522;
-    }
-
-    .account-card h2 {
-      margin-bottom: 8px;
-    }
-
-    .account-card p {
-      color: #aaa7bd;
-      margin-bottom: 25px;
-    }
-
-    .account-field {
-      margin-bottom: 20px;
-    }
-
-    .account-field label {
-      display: block;
-      margin-bottom: 8px;
-      font-size: 13px;
-      color: #c7c3d8;
-    }
-
-    .account-field input {
-      width: 100%;
-      padding: 13px;
-      border: 1px solid #ffffff25;
-      border-radius: 8px;
-      outline: none;
-      background: #0b0b14;
-      color: white;
-      font-size: 15px;
-      box-sizing: border-box;
-    }
-
-    .account-field input:focus {
-      border-color: #a78bfa;
-    }
-
-    .account-field input:disabled {
-      opacity: .65;
-    }
-
-    .account-button {
-      padding: 12px 20px;
-      border: 0;
-      border-radius: 8px;
-      background: linear-gradient(100deg, #a78bfa, #f0abfc);
-      color: #130f20;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    .account-button:disabled {
-      opacity: .6;
-      cursor: wait;
-    }
-
-    .account-message {
-      margin-top: 16px;
-      font-size: 14px;
-      overflow-wrap: anywhere;
-    }
-
-    .account-message.success {
-      color: #86efac;
-    }
-
-    .account-message.error {
-      color: #fca5a5;
-    }
-
-    .account-back {
-      display: inline-block;
-      margin-bottom: 25px;
-      color: #c4b5fd;
-    }
-
-    .account-note {
-      margin-top: 18px;
-      font-size: 12px;
-      color: #89869f;
-    }
-
-    .security-divider {
-      border: 0;
-      border-top: 1px solid #ffffff18;
-      margin: 25px 0;
-    }
-
-    @media (max-width: 600px) {
-      .account-page {
-        margin-top: 30px;
-      }
-
-      .account-card {
-        padding: 22px;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="/css/account.css">
 </head>
 
 <body>
@@ -126,7 +15,6 @@
     <a class="logo" href="/dashboard.html">
       YUMI<span>NEXUS</span>
     </a>
-
     <nav>
       <a class="top-link" href="/dashboard.html">Dashboard</a>
     </nav>
@@ -143,7 +31,6 @@
       <p>Consulte seus dados e gerencie suas configurações.</p>
     </div>
 
-    <!-- INFORMAÇÕES -->
     <section class="account-card">
       <h2>Informações da conta</h2>
       <p>Seus dados cadastrados no Yumi Nexus.</p>
@@ -164,7 +51,6 @@
       </div>
     </section>
 
-    <!-- NOME DE USUÁRIO -->
     <section class="account-card" style="margin-top:20px;">
       <h2>Nome de usuário</h2>
       <p>Seu nome de usuário é único e pode ser usado para entrar na conta.</p>
@@ -196,7 +82,6 @@
       </div>
     </section>
 
-    <!-- SEGURANÇA -->
     <section class="account-card" style="margin-top:20px;">
       <h2>Segurança da conta</h2>
       <p>Altere sua senha para proteger o acesso à sua conta.</p>
@@ -314,7 +199,6 @@
       }
     }
 
-    // ATUALIZAR NOME DE USUÁRIO
     document.getElementById("username-form")
       .addEventListener("submit", async event => {
         event.preventDefault();
@@ -377,7 +261,6 @@
         }
       });
 
-    // ALTERAR SENHA
     passwordForm.addEventListener("submit", async event => {
       event.preventDefault();
 
