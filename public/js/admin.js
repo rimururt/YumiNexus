@@ -8,6 +8,14 @@ let buscaUsuarios = "";
 let temporizadorBusca = null;
 let permissoesAdmin = [];
 
+const CARGOS = {
+  founder: "Fundador",
+  admin: "Administrador",
+  moderator: "Moderador",
+  support: "Suporte",
+  user: "Usuário"
+};
+
 function temPermissao(permissao) {
   return permissoesAdmin.includes(permissao);
 }
@@ -23,14 +31,21 @@ function ocultarElemento(elemento) {
 
 function configurarInterface() {
   const usuariosSection = document.getElementById("admin-users");
-  const statsSection = document.getElementById("refresh-stats")?.closest(".admin-section");
+
+  const statsSection = document
+    .getElementById("refresh-stats")
+    ?.closest(".admin-section");
+
   const permissionsLinks = document.querySelectorAll(
     'a[href="/admin-permissions.html"]'
   );
 
   if (!temPermissao("users.view")) {
     ocultarElemento(usuariosSection);
-    document.querySelectorAll('a[href="#admin-users"]').forEach(ocultarElemento);
+
+    document
+      .querySelectorAll('a[href="#admin-users"]')
+      .forEach(ocultarElemento);
   }
 
   if (!temPermissao("stats.view")) {
@@ -42,7 +57,9 @@ function configurarInterface() {
   }
 
   const roleElement = document.getElementById("account-role");
-  const userRoleElement = document.querySelector(".admin-user-details span");
+  const userRoleElement = document.querySelector(
+    ".admin-user-details span"
+  );
 
   if (roleElement) {
     roleElement.textContent = window.adminCargoNome;
@@ -277,11 +294,13 @@ function renderizarUsuarios(usuarios) {
     const meta = document.createElement("div");
     meta.className = "admin-user-meta";
 
+    const cargo = String(usuario.cargo || "user").toLowerCase();
+
     meta.appendChild(
       criarTexto(
         "span",
-        "admin-user-badge",
-        usuario.cargo || "user"
+        "admin-user-badge role-" + cargo,
+        CARGOS[cargo] || "Usuário"
       )
     );
 
