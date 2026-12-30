@@ -7,6 +7,7 @@ import { handleAvatar } from "./avatar.js";
 import { handleAdminStats } from "./admin-stats.js";
 import { handleAdminUsers } from "./admin-users.js";
 import { handleAdminTeam } from "./admin-team.js";
+import { handleAdminApprovals } from "./admin-approvals.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -120,7 +121,9 @@ async function updateUsername(request, env, user) {
       mensagem: "Nome de usuário atualizado.",
       usuario: { username }
     });
-  } catch {
+  } catch (error) {
+    console.error("Erro ao atualizar username:", error);
+
     return json({
       sucesso: false,
       erro: "Não foi possível atualizar o nome de usuário."
@@ -148,7 +151,10 @@ export default {
     // DADOS DA CONTA
     if (url.pathname === "/api/account") {
       if (request.method !== "GET") {
-        return json({ sucesso: false, erro: "Método não permitido." }, 405);
+        return json({
+          sucesso: false,
+          erro: "Método não permitido."
+        }, 405);
       }
 
       const auth = await requireUser(request, env);
@@ -169,7 +175,10 @@ export default {
     // ALTERAÇÃO DO NOME DE USUÁRIO
     if (url.pathname === "/api/account/username") {
       if (request.method !== "POST") {
-        return json({ sucesso: false, erro: "Método não permitido." }, 405);
+        return json({
+          sucesso: false,
+          erro: "Método não permitido."
+        }, 405);
       }
 
       const auth = await requireUser(request, env);
@@ -178,10 +187,13 @@ export default {
       return updateUsername(request, env, auth.user);
     }
 
-    // MÓDULOS E PERMISSÕES
+    // MÓDULOS DISPONÍVEIS PARA O USUÁRIO
     if (url.pathname === "/api/modules") {
       if (request.method !== "GET") {
-        return json({ sucesso: false, erro: "Método não permitido." }, 405);
+        return json({
+          sucesso: false,
+          erro: "Método não permitido."
+        }, 405);
       }
 
       const auth = await requireUser(request, env);
@@ -251,6 +263,11 @@ export default {
       });
     }
 
+    // SOLICITAÇÕES E APROVAÇÕES DOS FUNDADORES
+    if (url.pathname === "/api/admin/approvals") {
+      return handleAdminApprovals(request, env);
+    }
+
     // GERENCIAMENTO DA EQUIPE
     if (url.pathname === "/api/admin/team") {
       return handleAdminTeam(request, env);
@@ -276,7 +293,7 @@ export default {
       return json({
         sucesso: true,
         projeto: "Yumi Nexus",
-        versao: "1.3.0",
+        versao: "1.4.0",
         status: "online"
       });
     }
