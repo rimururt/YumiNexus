@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b14">
+
+  <title>Gerenciar cargos | Yumi Nexus</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin-roles.css">
+
+  <script src="/js/sidebar.js" defer></script>
+  <script src="/js/admin-roles.js" defer></script>
+</head>
+
+<body>
+
+  <header class="topbar">
+    <button
+      class="menu-toggle"
+      id="menu-toggle"
+      type="button"
+      aria-label="Abrir menu"
+      aria-expanded="false"
+    >☰</button>
+
+    <a class="logo" href="/">YUMI<span>NEXUS</span></a>
+  </header>
+
+  <div id="roles-loading" class="roles-loading">
+    Verificando permissões administrativas...
+  </div>
+
+  <main class="roles-page" id="roles-page" hidden>
+
+    <header class="roles-header">
+      <span class="roles-eyebrow">
+        YUMI NEXUS · ADMINISTRAÇÃO
+      </span>
+
+      <h1>Gerenciamento de cargos</h1>
+
+      <p>
+        Crie cargos personalizados e controle as permissões
+        de acesso de cada função da plataforma.
+      </p>
+    </header>
+
+    <section class="roles-notice">
+      <strong>Controle de permissões</strong>
+      <p>
+        Somente os Fundadores podem criar cargos e configurar
+        permissões. O cargo de Fundador possui acesso total
+        e permanece protegido.
+      </p>
+    </section>
+
+    <section class="roles-section">
+
+      <div class="roles-section-heading">
+        <div>
+          <h2>Cargos cadastrados</h2>
+          <p>
+            Consulte os cargos e suas permissões atuais.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          id="refresh-roles"
+          class="roles-button secondary-button"
+        >
+          Atualizar
+        </button>
+      </div>
+
+      <div
+        id="roles-message"
+        class="roles-message"
+        role="status"
+        aria-live="polite"
+      >
+        Carregando cargos...
+      </div>
+
+      <div
+        id="roles-list"
+        class="roles-list"
+      ></div>
+
+    </section>
+
+    <section class="roles-section" id="role-editor-section">
+
+      <div class="roles-section-heading">
+        <div>
+          <h2 id="editor-title">Criar cargo personalizado</h2>
+          <p>
+            Defina o nome, a descrição e as permissões do novo cargo.
+          </p>
+        </div>
+      </div>
+
+      <form id="role-form">
+
+        <input
+          type="hidden"
+          id="role-id"
+          value=""
+        >
+
+        <div class="roles-form-grid">
+
+          <label>
+            Nome do cargo
+
+            <input
+              type="text"
+              id="role-name"
+              maxlength="40"
+              placeholder="Ex.: Gerente"
+              required
+            >
+          </label>
+
+          <label>
+            Ordem de exibição
+
+            <input
+              type="number"
+              id="role-order"
+              min="1"
+              max="999"
+              value="100"
+              required
+            >
+          </label>
+
+        </div>
+
+        <label class="roles-description-label">
+          Descrição
+
+          <textarea
+            id="role-description"
+            maxlength="250"
+            rows="3"
+            placeholder="Descreva a função deste cargo..."
+          ></textarea>
+        </label>
+
+        <div class="permissions-heading">
+          <div>
+            <h3>Permissões do cargo</h3>
+            <p>
+              Marque somente as permissões que esse cargo poderá utilizar.
+            </p>
+          </div>
+
+          <span id="permission-count">
+            0 selecionadas
+          </span>
+        </div>
+
+        <div
+          id="permissions-list"
+          class="permissions-list"
+        >
+          <p class="roles-empty">
+            Carregando catálogo de permissões...
+          </p>
+        </div>
+
+        <div class="roles-form-actions">
+
+          <button
+            type="submit"
+            id="save-role"
+            class="roles-button primary-button"
+          >
+            Criar cargo
+          </button>
+
+          <button
+            type="button"
+            id="cancel-edit"
+            class="roles-button secondary-button"
+            hidden
+          >
+            Cancelar edição
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+
+    <footer class="roles-footer">
+      Yumi Nexus · Gerenciamento de cargos e permissões
+    </footer>
+
+  </main>
+
+</body>
+</html>
