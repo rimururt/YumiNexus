@@ -46,6 +46,11 @@
           <span>♧</span> Equipe
         </a>
 
+        <a class="admin-nav-link" href="/admin-approvals.html" id="approvals-nav-link" hidden>
+          <span>✓</span> Aprovações
+          <small id="approvals-nav-count">0 pendentes</small>
+        </a>
+
         <span class="admin-nav-label">SISTEMA</span>
 
         <a class="admin-nav-link" href="#system">
@@ -79,7 +84,7 @@
 
           <div class="admin-user-details">
             <strong id="admin-user-name">Carregando...</strong>
-            <span>Fundador</span>
+            <span>Equipe administrativa</span>
           </div>
         </div>
       </header>
@@ -175,6 +180,13 @@
               <h3>Equipe</h3>
               <p>Gerencie os cargos da equipe administrativa.</p>
               <span class="admin-option-link">Gerenciar equipe →</span>
+            </a>
+
+            <a href="/admin-approvals.html" class="admin-option" id="approvals-option" hidden>
+              <span class="admin-option-icon">✓</span>
+              <h3>Central de Aprovações</h3>
+              <p>Avalie solicitações de alterações administrativas.</p>
+              <span class="admin-option-link" id="approvals-option-count">Ver solicitações →</span>
             </a>
 
             <article class="admin-option admin-option-disabled">
