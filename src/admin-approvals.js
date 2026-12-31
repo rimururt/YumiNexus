@@ -552,10 +552,15 @@ async function avaliarSolicitacao(request, env, founder) {
         approval.request_type === "role_change" &&
         TEAM_ROLES.includes(payload.novo_cargo);
 
+      const validPreviousRole =
+        approval.request_type === "role_change"
+          ? ["user", ...TEAM_ROLES].includes(payload.cargo_anterior)
+          : TEAM_ROLES.includes(payload.cargo_anterior);
+
       if (
         (!validRemoval && !validRoleChange) ||
         !payload.user_id ||
-        !TEAM_ROLES.includes(payload.cargo_anterior) ||
+        !validPreviousRole ||
         FOUNDERS.includes(payload.user_id) ||
         payload.user_id === founder.id
       ) {
