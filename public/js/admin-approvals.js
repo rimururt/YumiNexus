@@ -1,0 +1,385 @@
+
+const API = "/api/admin/approvals";
+
+const elements = {
+  pending: document.getElementById("pending-count"),
+  approved: document.getElementById("approved-count"),
+  rejected: document.getElementById("rejected-count"),
+  filter: document.getElementById("approval-filter"),
+  refresh: document.getElementById("refresh-approvals"),
+  message: document.getElementById("approvals-message"),
+  list: document.getElementById("approvals-list"),
+  avatar: document.getElementById("profile-avatar")
+};
+
+let requests = [];
+let loading = false;
+
+function showMessage(message, type = "info") {
+  elements.message.textContent = message;
+  elements.message.dataset.type = type;
+  elements.message.hidden = !message;
+}
+
+function formatDate(value) {
+  if (!value) return "Data não disponível";
+
+  let date;
+
+  if (typeof value === "number") {
+    date = new Date(value < 1000000000000 ? value * 1000 : value);
+  } else {
+    date = new Date(value);
+  }
+
+  if (Number.isNaN(date.getTime())) return "Data não disponível";
+
+  return date.toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short"
+  });
+}
+
+function roleName(role) {
+  const roles = {
+    founder: "Fundador",
+    admin: "Administrador",
+    moderator: "Moderador",
+    support: "Suporte",
+    user: "Usuário"
+  };
+
+  return roles[role] || role || "Não informado";
+}
+
+function statusName(status) {
+  const statuses = {
+    pending: "Pendente",
+    approved: "Aprovada",
+    rejected: "Rejeitada"
+  };
+
+  return statuses[status] || status || "Desconhecido";
+}
+
+function createElement(tag, className, text) {
+  const element = document.createElement(tag);
+
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+
+  return element;
+}
+
+function getRequestTitle(request) {
+  if (request.request_type === "role_change") {
+    return "Alteração de cargo";
+  }
+
+  if (request.request_type === "module_access") {
+    return "Alteração de acesso a módulo";
+  }
+
+  return "Solicitação administrativa";
+}
+
+function getPayload(request) {
+  if (request.payload && typeof request.payload === "object") {
+    return request.payload;
+  }
+
+  if (request.payload_json) {
+    try {
+      return JSON.parse(request.payload_json);
+    } catch {
+      return {};
+    }
+  }
+
+  return {};
+}
+
+function addDetail(container, label, value) {
+  const line = createElement("p", "approval-detail");
+  const strong = createElement("strong", "", `${label}: `);
+  const span = createElement("span", "", String(value ?? "Não informado"));
+
+  line.append(strong, span);
+  container.appendChild(line);
+}
+
+function getUserName(request, payload) {
+  return (
+    request.target_display_name ||
+    request.target_username ||
+    payload.target_display_name ||
+    payload.target_username ||
+    request.target_user_id ||
+    "Usuário não identificado"
+  );
+}
+
+function renderRequest(request) {
+  const payload = getPayload(request);
+  const card = createElement("article", "approval-card");
+  const header = createElement("div", "approval-card-header");
+  const title = createElement("h3", "approval-title", getRequestTitle(request));
+  const status = createElement(
+    "span",
+    `approval-status status-${request.status}`,
+    statusName(request.status)
+  );
+
+  header.append(title, status);
+  card.appendChild(header);
+
+  addDetail(card, "Solicitante",
+    request.requester_display_name ||
+    request.requester_username ||
+    request.requested_by ||
+    "Não identificado"
+  );
+
+  addDetail(card, "Data da solicitação", formatDate(request.requested_at));
+
+  if (request.request_type === "role_change") {
+    addDetail(card, "Usuário afetado", getUserName(request, payload));
+    addDetail(card, "Cargo atual", roleName(payload.old_role));
+    addDetail(card, "Cargo solicitado", roleName(payload.new_role));
+  }
+
+  if (request.request_type === "module_access") {
+    addDetail(card, "Usuário afetado", getUserName(request, payload));
+    addDetail(card, "Módulo", payload.module_name || payload.module_id || "Não informado");
+    addDetail(card, "Ação", payload.enabled ? "Liberar acesso" : "Revogar acesso");
+
+    if (payload.expires_at) {
+      addDetail(card, "Expiração", formatDate(payload.expires_at));
+    }
+  }
+
+  if (request.status !== "pending") {
+    addDetail(card, "Avaliado por",
+      request.reviewer_display_name ||
+      request.reviewer_username ||
+      request.reviewed_by ||
+      "Não identificado"
+    );
+
+    addDetail(card, "Data da avaliação", formatDate(request.reviewed_at));
+
+    if (request.review_note) {
+      addDetail(card, "Observação", request.review_note);
+    }
+
+    return card;
+  }
+
+  const currentUserId = window.currentUser?.id;
+  const isOwnRequest = currentUserId && request.requested_by === currentUserId;
+
+  if (isOwnRequest) {
+    card.appendChild(
+      createElement(
+        "p",
+        "approval-warning",
+        "Você não pode avaliar sua própria solicitação."
+      )
+    );
+
+    return card;
+  }
+
+  const reviewArea = createElement("div", "approval-review");
+  const noteLabel = createElement("label", "approval-note-label", "Observação (opcional)");
+
+  const note = document.createElement("textarea");
+  note.className = "approval-note";
+  note.placeholder = "Escreva uma observação sobre esta decisão...";
+  note.rows = 3;
+  note.maxLength = 1000;
+
+  noteLabel.appendChild(note);
+
+  const actions = createElement("div", "approval-actions");
+
+  const approveButton = createElement("button", "approval-button approve-button", "Aprovar");
+  approveButton.type = "button";
+
+  const rejectButton = createElement("button", "approval-button reject-button", "Rejeitar");
+  rejectButton.type = "button";
+
+  approveButton.addEventListener("click", () => {
+    reviewRequest(request.id, "approved", note.value, approveButton, rejectButton);
+  });
+
+  rejectButton.addEventListener("click", () => {
+    reviewRequest(request.id, "rejected", note.value, approveButton, rejectButton);
+  });
+
+  actions.append(approveButton, rejectButton);
+  reviewArea.append(noteLabel, actions);
+  card.appendChild(reviewArea);
+
+  return card;
+}
+
+function updateCounters() {
+  elements.pending.textContent = requests.filter(item => item.status === "pending").length;
+  elements.approved.textContent = requests.filter(item => item.status === "approved").length;
+  elements.rejected.textContent = requests.filter(item => item.status === "rejected").length;
+}
+
+function renderRequests() {
+  elements.list.replaceChildren();
+
+  const filter = elements.filter.value;
+
+  const filtered = requests.filter(request => {
+    return filter === "all" || request.status === filter;
+  });
+
+  if (!filtered.length) {
+    elements.list.appendChild(
+      createElement("div", "approval-empty", "Nenhuma solicitação encontrada.")
+    );
+    return;
+  }
+
+  filtered.forEach(request => {
+    elements.list.appendChild(renderRequest(request));
+  });
+}
+
+async function loadApprovals() {
+  if (loading) return;
+
+  loading = true;
+  elements.refresh.disabled = true;
+  showMessage("Carregando solicitações...");
+
+  try {
+    const response = await fetch(API, {
+      method: "GET",
+      credentials: "same-origin",
+      headers: {
+        "Accept": "application/json"
+      }
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (response.status === 401) {
+      window.location.href = "/login.html";
+      return;
+    }
+
+    if (response.status === 403) {
+      showMessage("Acesso restrito aos fundadores.", "error");
+      elements.list.replaceChildren();
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error(data.mensagem || data.message || "Não foi possível carregar as solicitações.");
+    }
+
+    requests = Array.isArray(data.solicitacoes)
+      ? data.solicitacoes
+      : [];
+
+    updateCounters();
+    renderRequests();
+    showMessage("");
+  } catch (error) {
+    showMessage(error.message || "Erro ao carregar as solicitações.", "error");
+  } finally {
+    loading = false;
+    elements.refresh.disabled = false;
+  }
+}
+
+async function reviewRequest(id, decision, note, approveButton, rejectButton) {
+  if (!id) {
+    showMessage("Identificador da solicitação inválido.", "error");
+    return;
+  }
+
+  const action = decision === "approved" ? "aprovar" : "rejeitar";
+
+  if (!window.confirm(`Deseja realmente ${action} esta solicitação?`)) {
+    return;
+  }
+
+  approveButton.disabled = true;
+  rejectButton.disabled = true;
+
+  try {
+    const response = await fetch(API, {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({
+        request_id: id,
+        decision,
+        note: note.trim()
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (response.status === 401) {
+      window.location.href = "/login.html";
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error(data.mensagem || data.message || "Não foi possível avaliar a solicitação.");
+    }
+
+    showMessage(
+      data.mensagem || `Solicitação ${decision === "approved" ? "aprovada" : "rejeitada"} com sucesso.`,
+      "success"
+    );
+
+    await loadApprovals();
+  } catch (error) {
+    showMessage(error.message || "Erro ao avaliar a solicitação.", "error");
+    approveButton.disabled = false;
+    rejectButton.disabled = false;
+  }
+}
+
+async function loadProfile() {
+  if (!elements.avatar) return;
+
+  try {
+    const response = await fetch("/api/account/avatar", {
+      credentials: "same-origin"
+    });
+
+    if (!response.ok) return;
+
+    const data = await response.json();
+    const avatarUrl = data.avatar_url || data.avatar || data.url;
+
+    if (avatarUrl) {
+      elements.avatar.src = avatarUrl;
+    }
+  } catch {
+    // O carregamento do avatar é opcional.
+  }
+}
+
+async function initialize() {
+  elements.refresh.addEventListener("click", loadApprovals);
+  elements.filter.addEventListener("change", renderRequests);
+
+  await loadProfile();
+  await loadApprovals();
+}
+
+initialize();
