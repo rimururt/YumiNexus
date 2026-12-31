@@ -1,20 +1,11 @@
 
 import { getAuthenticatedUser } from "./security.js";
-import { getAdminAccess } from "./admin-access.js";
+import { getAdminAccessFromDB } from "./admin-access.js";
 
 const FOUNDERS = [
   "f85e1c0c-a875-4a86-8452-169e8d535117",
   "9dca08fc-f00b-4125-b94e-46e2f6f4db28"
 ];
-
-const TEAM_ROLES = ["admin", "moderator", "support"];
-
-const ROLE_LABELS = {
-  founder: "Fundador",
-  admin: "Administrador",
-  moderator: "Moderador",
-  support: "Suporte"
-};
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -56,9 +47,16 @@ export async function handleAdminTeam(request, env) {
     }, 401);
   }
 
-  const access = getAdminAccess(user);
+  const access = await getAdminAccessFromDB(user, env);
 
-  // Todos os cargos administrativos podem somente visualizar.
+  if (!access.authorized) {
+    return json({
+      sucesso: false,
+      erro: "Você não tem acesso ao painel administrativo."
+    }, 403);
+  }
+
+  // LISTAR EQUIPE
   if (request.method === "GET") {
     if (!access.permissions.includes("team.view")) {
       return json({
@@ -70,34 +68,32 @@ export async function handleAdminTeam(request, env) {
     try {
       const result = await env.DB.prepare(`
         SELECT
-          id,
-          display_name,
-          username,
-          email,
-          role,
-          status,
-          created_at
-        FROM users
-        WHERE role IN ('founder', 'admin', 'moderator', 'support')
+          u.id,
+          u.display_name,
+          u.username,
+          u.email,
+          u.role,
+          u.status,
+          u.created_at,
+          r.name AS role_name,
+          r.sort_order AS role_order
+        FROM users u
+        INNER JOIN admin_roles r
+          ON r.id = u.role
         ORDER BY
-          CASE role
-            WHEN 'founder' THEN 1
-            WHEN 'admin' THEN 2
-            WHEN 'moderator' THEN 3
-            WHEN 'support' THEN 4
-          END,
-          display_name ASC
+          r.sort_order ASC,
+          u.display_name COLLATE NOCASE ASC
       `).all();
 
       return json({
         sucesso: true,
-        equipe: result.results.map(member => ({
+        equipe: (result.results || []).map(member => ({
           id: member.id,
           nome: member.display_name,
           username: member.username,
           email: member.email,
           cargo: member.role,
-          cargo_nome: ROLE_LABELS[member.role],
+          cargo_nome: member.role_name,
           status: member.status,
           criado_em: member.created_at,
           protegido: isFounder({
@@ -117,7 +113,7 @@ export async function handleAdminTeam(request, env) {
     }
   }
 
-  // Alterações diretas continuam exclusivas dos Fundadores.
+  // SOLICITAR ALTERAÇÃO DE CARGO
   if (request.method === "PATCH") {
     if (
       !isFounder(user) ||
@@ -150,14 +146,18 @@ export async function handleAdminTeam(request, env) {
     const userId = String(body.user_id || "").trim();
     const newRole = String(body.role || "").trim().toLowerCase();
 
-    if (!userId || !TEAM_ROLES.includes(newRole)) {
+    if (!userId || !newRole) {
       return json({
         sucesso: false,
         erro: "Membro ou cargo inválido."
       }, 400);
     }
 
-    if (FOUNDERS.includes(userId) || userId === user.id) {
+    if (
+      FOUNDERS.includes(userId) ||
+      userId === user.id ||
+      newRole === "founder"
+    ) {
       return json({
         sucesso: false,
         erro: "Esta alteração não é permitida."
@@ -165,6 +165,21 @@ export async function handleAdminTeam(request, env) {
     }
 
     try {
+      // Confere se o cargo existe no cadastro de cargos.
+      const role = await env.DB.prepare(`
+        SELECT id, name, is_system
+        FROM admin_roles
+        WHERE id = ?
+        LIMIT 1
+      `).bind(newRole).first();
+
+      if (!role || role.id === "founder") {
+        return json({
+          sucesso: false,
+          erro: "O cargo selecionado não existe ou não pode ser atribuído."
+        }, 400);
+      }
+
       const target = await env.DB.prepare(`
         SELECT id, display_name, role
         FROM users
@@ -209,7 +224,8 @@ export async function handleAdminTeam(request, env) {
         user_id: userId,
         nome: target.display_name,
         cargo_anterior: target.role,
-        novo_cargo: newRole
+        novo_cargo: newRole,
+        novo_cargo_nome: role.name
       };
 
       await env.DB.batch([
@@ -262,7 +278,7 @@ export async function handleAdminTeam(request, env) {
           id: userId,
           cargo_atual: target.role,
           cargo_solicitado: newRole,
-          cargo_nome: ROLE_LABELS[newRole]
+          cargo_nome: role.name
         }
       }, 201);
 
