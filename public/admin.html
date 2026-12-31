@@ -5,8 +5,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#10121b">
+
   <title>Painel administrativo | Yumi Nexus</title>
+
   <link rel="stylesheet" href="/css/admin.css">
+
+  <script src="/js/sidebar.js" defer></script>
+  <script src="/js/admin.js" defer></script>
+  <script src="/js/admin-approvals-nav.js" defer></script>
 </head>
 <body>
 
@@ -17,22 +23,18 @@
   <div id="admin-dashboard" hidden>
 
     <header class="admin-topbar">
+      <button
+        class="menu-toggle"
+        id="menu-toggle"
+        type="button"
+        aria-label="Abrir menu"
+        aria-expanded="false"
+      >☰</button>
+
       <a href="/dashboard.html" class="admin-brand">
         <strong>Yumi Nexus</strong>
         <small>Administração</small>
       </a>
-
-      <nav class="admin-nav">
-        <a href="/dashboard.html">Início</a>
-        <a href="/admin.html" class="active">Painel</a>
-        <a href="#admin-users">Usuários</a>
-        <a href="/admin-team.html" id="team-nav-link" hidden>Equipe</a>
-        <a href="/admin-permissions.html">Permissões</a>
-        <a href="/admin-approvals.html" id="approvals-nav-link" hidden>
-          Aprovações
-          <span id="approvals-nav-count"></span>
-        </a>
-      </nav>
 
       <div class="admin-user-details">
         <div class="admin-avatar">
@@ -223,9 +225,6 @@
     </main>
 
   </div>
-
-  <script src="/js/admin.js" defer></script>
-  <script src="/js/admin-approvals-nav.js" defer></script>
 
 </body>
 </html>
