@@ -19,26 +19,33 @@ const ROLE_PERMISSIONS = {
     "stats.view",
     "permissions.manage",
     "system.view",
+    "team.view",
     "team.manage"
   ],
+
   admin: [
     "panel.access",
     "users.view",
     "users.manage",
     "stats.view",
-    "system.view"
+    "system.view",
+    "team.view"
   ],
+
   moderator: [
     "panel.access",
     "moderation.view",
     "moderation.manage",
-    "system.view"
+    "system.view",
+    "team.view"
   ],
+
   support: [
     "panel.access",
     "tickets.view",
     "tickets.manage",
-    "system.view"
+    "system.view",
+    "team.view"
   ]
 };
 
@@ -57,7 +64,6 @@ export function getAdminAccess(user) {
     FOUNDERS.includes(user.id);
 
   const role = isFounder ? "founder" : user.role;
-
   const permissions = ROLE_PERMISSIONS[role] || [];
 
   return {
