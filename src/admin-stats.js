@@ -1,6 +1,6 @@
 
 import { getAuthenticatedUser } from "./security.js";
-import { hasAdminPermission } from "./admin-access.js";
+import { hasAdminPermissionFromDB } from "./admin-access.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -29,7 +29,13 @@ export async function handleAdminStats(request, env) {
     }, 401);
   }
 
-  if (!hasAdminPermission(user, "stats.view")) {
+  const permitido = await hasAdminPermissionFromDB(
+    user,
+    "stats.view",
+    env
+  );
+
+  if (!permitido) {
     return json({
       sucesso: false,
       erro: "Seu cargo não permite consultar as estatísticas."
@@ -77,7 +83,9 @@ export async function handleAdminStats(request, env) {
       atualizado_em: now
     });
 
-  } catch {
+  } catch (error) {
+    console.error("Erro ao carregar estatísticas:", error);
+
     return json({
       sucesso: false,
       erro: "Não foi possível carregar as estatísticas."
