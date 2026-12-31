@@ -54,6 +54,30 @@ async function authenticate(request, env) {
   return { ok: true, user };
 }
 
+function podeSolicitarCargo(user, role) {
+  if (isFounder(user)) {
+    return TEAM_ROLES.includes(role);
+  }
+
+  if (user.role === "admin") {
+    return ["moderator", "support"].includes(role);
+  }
+
+  return false;
+}
+
+function cargosRemoviveis(user) {
+  if (isFounder(user)) {
+    return TEAM_ROLES;
+  }
+
+  if (user.role === "admin") {
+    return ["moderator", "support"];
+  }
+
+  return [];
+}
+
 async function criarSolicitacao(request, env, user) {
   if (!sameOrigin(request)) {
     return json({
@@ -82,6 +106,9 @@ async function criarSolicitacao(request, env, user) {
   if (tipo === "role_change") {
     const access = getAdminAccess(user);
 
+    const userId = String(body.user_id || "").trim();
+    const role = String(body.role || "").trim().toLowerCase();
+
     if (
       !access.permissions.includes("users.manage") &&
       !access.permissions.includes("team.manage")
@@ -92,14 +119,11 @@ async function criarSolicitacao(request, env, user) {
       }, 403);
     }
 
-    const userId = String(body.user_id || "").trim();
-    const role = String(body.role || "").trim().toLowerCase();
-
-    if (!userId || !TEAM_ROLES.includes(role)) {
+    if (!userId || !podeSolicitarCargo(user, role)) {
       return json({
         sucesso: false,
-        erro: "Membro ou cargo inválido."
-      }, 400);
+        erro: "Você não tem permissão para solicitar esse cargo."
+      }, 403);
     }
 
     if (FOUNDERS.includes(userId) || userId === user.id) {
@@ -142,6 +166,9 @@ async function criarSolicitacao(request, env, user) {
   } else if (tipo === "team_removal") {
     const access = getAdminAccess(user);
 
+    const userId = String(body.user_id || "").trim();
+    const allowedRoles = cargosRemoviveis(user);
+
     if (
       !access.permissions.includes("users.manage") &&
       !access.permissions.includes("team.manage")
@@ -151,8 +178,6 @@ async function criarSolicitacao(request, env, user) {
         erro: "Seu cargo não permite solicitar remoções da equipe."
       }, 403);
     }
-
-    const userId = String(body.user_id || "").trim();
 
     if (!userId || FOUNDERS.includes(userId) || userId === user.id) {
       return json({
@@ -168,7 +193,7 @@ async function criarSolicitacao(request, env, user) {
       LIMIT 1
     `).bind(userId).first();
 
-    if (!target || !TEAM_ROLES.includes(target.role)) {
+    if (!target || !allowedRoles.includes(target.role)) {
       return json({
         sucesso: false,
         erro: "Membro administrativo não encontrado ou protegido."
@@ -318,7 +343,10 @@ async function criarSolicitacao(request, env, user) {
       id,
       user.id,
       targetUserId,
-      JSON.stringify(payload),
+      JSON.stringify({
+        ...payload,
+        request_type: tipo
+      }),
       agora
     ).run();
 
@@ -528,11 +556,12 @@ async function avaliarSolicitacao(request, env, founder) {
         (!validRemoval && !validRoleChange) ||
         !payload.user_id ||
         !TEAM_ROLES.includes(payload.cargo_anterior) ||
-        FOUNDERS.includes(payload.user_id)
+        FOUNDERS.includes(payload.user_id) ||
+        payload.user_id === founder.id
       ) {
         return json({
           sucesso: false,
-          erro: "Dados da alteração inválidos."
+          erro: "Dados da alteração inválidos ou membro protegido."
         }, 400);
       }
 
@@ -717,10 +746,12 @@ async function avaliarSolicitacao(request, env, founder) {
       ),
       JSON.stringify(
         decision === "approved"
-          ? payload.novo_cargo || {
-              active: payload.active,
-              expires_at: payload.expires_at
-            }
+          ? approval.request_type === "team_removal"
+            ? "user"
+            : payload.novo_cargo || {
+                active: payload.active,
+                expires_at: payload.expires_at
+              }
           : null
       ),
       JSON.stringify({
