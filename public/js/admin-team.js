@@ -5,7 +5,14 @@ const list = document.getElementById("team-list");
 const message = document.getElementById("team-message");
 const refreshButton = document.getElementById("refresh-team");
 
+const searchInput = document.getElementById("team-user-search");
+const searchButton = document.getElementById("search-team-users");
+const searchMessage = document.getElementById("team-search-message");
+const searchResults = document.getElementById("team-search-results");
+const teamSection = document.getElementById("team-members-section");
+
 let currentUserId = null;
+let currentRole = null;
 
 const CARGOS = {
   founder: "Fundador",
@@ -29,20 +36,29 @@ function mostrarErro(texto) {
   page.hidden = true;
 }
 
+function ehFundador() {
+  return currentRole === "founder";
+}
+
 function criarSeletorCargo(membro) {
   const select = criarElemento("select", "team-role");
   select.setAttribute("aria-label", "Cargo de " + membro.nome);
 
-  for (const [valor, nome] of Object.entries(CARGOS)) {
-    if (valor === "founder") continue;
+  const cargosPermitidos = ehFundador()
+    ? ["admin", "moderator", "support"]
+    : ["moderator", "support"];
 
+  for (const valor of cargosPermitidos) {
     const option = document.createElement("option");
     option.value = valor;
-    option.textContent = nome;
+    option.textContent = CARGOS[valor];
     select.appendChild(option);
   }
 
-  select.value = membro.cargo;
+  select.value = cargosPermitidos.includes(membro.cargo)
+    ? membro.cargo
+    : cargosPermitidos[0];
+
   select.dataset.originalRole = membro.cargo;
 
   return select;
@@ -53,24 +69,41 @@ function renderizarMembro(membro) {
   const info = criarElemento("div", "team-member-info");
 
   info.appendChild(
-    criarElemento("strong", "team-member-name",
-      membro.nome || "Membro sem nome")
+    criarElemento(
+      "strong",
+      "team-member-name",
+      membro.nome || "Membro sem nome"
+    )
   );
 
   info.appendChild(
-    criarElemento("span", "team-member-username",
-      membro.username ? "@" + membro.username : "Sem username")
+    criarElemento(
+      "span",
+      "team-member-username",
+      membro.username ? "@" + membro.username : "Sem username"
+    )
   );
 
   info.appendChild(
-    criarElemento("span", "team-member-email",
-      membro.email || "E-mail não informado")
+    criarElemento(
+      "span",
+      "team-member-email",
+      membro.email || "E-mail não informado"
+    )
+  );
+
+  info.appendChild(
+    criarElemento(
+      "span",
+      "team-member-role",
+      "Cargo atual: " + (CARGOS[membro.cargo] || membro.cargo)
+    )
   );
 
   const controls = criarElemento("div", "team-member-controls");
 
   const protegido =
-    membro.protegido === true ||
+    membro.cargo === "founder" ||
     membro.id === currentUserId;
 
   if (protegido) {
@@ -85,6 +118,7 @@ function renderizarMembro(membro) {
     );
   } else {
     const select = criarSeletorCargo(membro);
+
     const saveButton = criarElemento(
       "button",
       "team-save",
@@ -92,15 +126,15 @@ function renderizarMembro(membro) {
     );
 
     saveButton.type = "button";
-    saveButton.disabled = true;
+    saveButton.disabled = select.value === membro.cargo;
 
     select.addEventListener("change", () => {
-      saveButton.disabled =
-        select.value === select.dataset.originalRole;
+      saveButton.disabled = select.value === membro.cargo;
+      saveButton.textContent = "Solicitar alteração";
     });
 
     saveButton.addEventListener("click", () => {
-      atualizarCargo(membro, select, saveButton);
+      solicitarAlteracao(membro, select, saveButton);
     });
 
     controls.append(select, saveButton);
@@ -130,6 +164,8 @@ function renderizarEquipe(equipe) {
 }
 
 async function carregarEquipe() {
+  if (!ehFundador()) return;
+
   refreshButton.disabled = true;
   refreshButton.textContent = "Carregando...";
   message.textContent = "Consultando membros da equipe...";
@@ -144,18 +180,6 @@ async function carregarEquipe() {
     const data = await response.json();
 
     if (!response.ok || !data.sucesso) {
-      if (response.status === 401) {
-        window.location.replace("/login.html");
-        return;
-      }
-
-      if (response.status === 403) {
-        mostrarErro(
-          data.erro || "Apenas os Fundadores podem acessar esta página."
-        );
-        return;
-      }
-
       throw new Error(
         data.erro || "Não foi possível carregar a equipe."
       );
@@ -182,16 +206,94 @@ async function carregarEquipe() {
   }
 }
 
-async function atualizarCargo(membro, select, button) {
-  const novoCargo = select.value;
+async function pesquisarUsuarios() {
+  const busca = searchInput.value.trim();
 
-  if (!CARGOS[novoCargo] || novoCargo === "founder") {
-    message.textContent = "Cargo selecionado inválido.";
+  if (busca.length < 2) {
+    searchMessage.textContent =
+      "Digite pelo menos 2 caracteres para pesquisar.";
     return;
   }
 
-  if (membro.id === currentUserId || membro.protegido) {
-    message.textContent = "Este membro está protegido.";
+  searchButton.disabled = true;
+  searchButton.textContent = "Pesquisando...";
+  searchMessage.textContent = "Buscando usuários...";
+  searchResults.replaceChildren();
+
+  try {
+    const url = new URL(
+      "/api/admin/users",
+      window.location.origin
+    );
+
+    url.searchParams.set("q", busca);
+    url.searchParams.set("limit", "50");
+    url.searchParams.set("page", "1");
+
+    const response = await fetch(url, {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.sucesso) {
+      throw new Error(
+        data.erro || "Não foi possível pesquisar usuários."
+      );
+    }
+
+    const usuarios = Array.isArray(data.usuarios)
+      ? data.usuarios
+      : [];
+
+    if (usuarios.length === 0) {
+      searchMessage.textContent = "Nenhum usuário encontrado.";
+      return;
+    }
+
+    searchMessage.textContent =
+      usuarios.length + " usuário(s) encontrado(s).";
+
+    for (const usuario of usuarios) {
+      searchResults.appendChild(renderizarMembro(usuario));
+    }
+
+  } catch (error) {
+    console.error("Erro ao pesquisar usuários:", error);
+    searchMessage.textContent = error.message;
+
+  } finally {
+    searchButton.disabled = false;
+    searchButton.textContent = "Pesquisar";
+  }
+}
+
+async function solicitarAlteracao(membro, select, button) {
+  const novoCargo = select.value;
+
+  const cargosPermitidos = ehFundador()
+    ? ["admin", "moderator", "support"]
+    : ["moderator", "support"];
+
+  if (!cargosPermitidos.includes(novoCargo)) {
+    searchMessage.textContent = "Cargo selecionado inválido.";
+    return;
+  }
+
+  if (
+    membro.id === currentUserId ||
+    membro.cargo === "founder"
+  ) {
+    searchMessage.textContent =
+      "Não é permitido alterar este membro.";
+    return;
+  }
+
+  if (novoCargo === membro.cargo) {
+    searchMessage.textContent =
+      "O usuário já possui esse cargo.";
     return;
   }
 
@@ -200,13 +302,15 @@ async function atualizarCargo(membro, select, button) {
   button.textContent = "Enviando...";
 
   try {
-    const response = await fetch("/api/admin/team", {
-      method: "PATCH",
+    const response = await fetch("/api/admin/approvals", {
+      method: "POST",
       credentials: "same-origin",
       headers: {
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "Accept": "application/json"
       },
       body: JSON.stringify({
+        tipo: "role_change",
         user_id: membro.id,
         role: novoCargo
       })
@@ -220,18 +324,16 @@ async function atualizarCargo(membro, select, button) {
       );
     }
 
-    message.textContent =
-      data.mensagem ||
-      "Solicitação enviada. Aguarde a aprovação de um fundador.";
+    searchMessage.textContent =
+      "Solicitação enviada para aprovação dos Fundadores.";
 
-    select.value = select.dataset.originalRole;
-    select.disabled = false;
-    button.textContent = "Solicitação enviada";
+    button.textContent = "Aguardando aprovação";
+    select.value = membro.cargo;
 
   } catch (error) {
     console.error("Erro ao solicitar alteração:", error);
 
-    message.textContent = error.message;
+    searchMessage.textContent = error.message;
     select.disabled = false;
     button.disabled = false;
     button.textContent = "Solicitar alteração";
@@ -257,14 +359,28 @@ async function iniciarPagina() {
     }
 
     currentUserId = authData.usuario.id;
+    currentRole = authData.usuario.role;
+
+    if (!["founder", "admin"].includes(currentRole)) {
+      mostrarErro(
+        "Seu cargo não permite acessar o gerenciamento da equipe."
+      );
+      return;
+    }
 
     loading.hidden = true;
     page.hidden = false;
 
-    await carregarEquipe();
+    if (!ehFundador()) {
+      teamSection.hidden = true;
+      message.textContent =
+        "Administradores podem pesquisar usuários e solicitar promoções.";
+    } else {
+      await carregarEquipe();
+    }
 
   } catch (error) {
-    console.error("Erro ao iniciar gerenciamento da equipe:", error);
+    console.error("Erro ao iniciar gerenciamento:", error);
 
     mostrarErro(
       "Não foi possível verificar seu acesso. Atualize a página."
@@ -273,5 +389,13 @@ async function iniciarPagina() {
 }
 
 refreshButton.addEventListener("click", carregarEquipe);
+searchButton.addEventListener("click", pesquisarUsuarios);
+
+searchInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    pesquisarUsuarios();
+  }
+});
 
 iniciarPagina();
