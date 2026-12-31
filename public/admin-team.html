@@ -5,30 +5,43 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0b0b14">
+
   <title>Gerenciar equipe | Yumi Nexus</title>
 
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/admin.css">
   <link rel="stylesheet" href="/css/admin-team.css">
 
+  <script src="/js/sidebar.js" defer></script>
   <script src="/js/admin-team.js" defer></script>
 </head>
+
 <body>
+
+  <header class="topbar">
+    <button
+      class="menu-toggle"
+      id="menu-toggle"
+      type="button"
+      aria-label="Abrir menu"
+      aria-expanded="false"
+    >☰</button>
+
+    <a class="logo" href="/">YUMI<span>NEXUS</span></a>
+  </header>
+
   <div class="admin-loading" id="team-loading">
     Verificando acesso aos controles da equipe...
   </div>
 
   <main class="team-page" id="team-page" hidden>
+
     <header class="team-header">
       <div>
         <span class="team-eyebrow">YUMI NEXUS · ADMINISTRAÇÃO</span>
         <h1>Gerenciamento da equipe</h1>
         <p>Consulte usuários e solicite alterações de cargos administrativos.</p>
       </div>
-
-      <a class="admin-refresh" href="/admin.html">
-        ← Voltar ao painel
-      </a>
     </header>
 
     <section class="team-notice">
@@ -114,6 +127,8 @@
     <footer class="admin-footer">
       Yumi Nexus · Gerenciamento da equipe
     </footer>
+
   </main>
+
 </body>
 </html>
