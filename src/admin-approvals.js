@@ -1,13 +1,13 @@
 
 import { getAuthenticatedUser } from "./security.js";
-import { getAdminAccess } from "./admin-access.js";
+import { getAdminAccessFromDB } from "./admin-access.js";
 
 const FOUNDERS = [
   "f85e1c0c-a875-4a86-8452-169e8d535117",
   "9dca08fc-f00b-4125-b94e-46e2f6f4db28"
 ];
 
-const TEAM_ROLES = ["admin", "moderator", "support"];
+const BASIC_ROLES = ["admin", "moderator", "support"];
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -54,28 +54,24 @@ async function authenticate(request, env) {
   return { ok: true, user };
 }
 
-function podeSolicitarCargo(user, role) {
-  if (isFounder(user)) {
-    return TEAM_ROLES.includes(role);
-  }
+async function hasPermission(user, permission, env) {
+  if (isFounder(user)) return true;
 
-  if (user.role === "admin") {
-    return ["moderator", "support"].includes(role);
-  }
+  const access = await getAdminAccessFromDB(user, env);
 
-  return false;
+  return Boolean(
+    access.authorized &&
+    access.permissions.includes(permission)
+  );
 }
 
-function cargosRemoviveis(user) {
-  if (isFounder(user)) {
-    return TEAM_ROLES;
-  }
-
-  if (user.role === "admin") {
-    return ["moderator", "support"];
-  }
-
-  return [];
+async function getRole(roleId, env) {
+  return env.DB.prepare(`
+    SELECT id, name, is_system
+    FROM admin_roles
+    WHERE id = ?
+    LIMIT 1
+  `).bind(roleId).first();
 }
 
 async function criarSolicitacao(request, env, user) {
@@ -104,32 +100,59 @@ async function criarSolicitacao(request, env, user) {
   let targetUserId = null;
 
   if (tipo === "role_change") {
-    const access = getAdminAccess(user);
+    const allowed =
+      await hasPermission(user, "users.manage", env) ||
+      await hasPermission(user, "team.manage", env);
 
     const userId = String(body.user_id || "").trim();
-    const role = String(body.role || "").trim().toLowerCase();
+    const roleId = String(body.role || "").trim().toLowerCase();
 
-    if (
-      !access.permissions.includes("users.manage") &&
-      !access.permissions.includes("team.manage")
-    ) {
+    if (!allowed) {
       return json({
         sucesso: false,
         erro: "Seu cargo não permite solicitar mudanças na equipe."
       }, 403);
     }
 
-    if (!userId || !podeSolicitarCargo(user, role)) {
+    if (!userId || !roleId) {
       return json({
         sucesso: false,
-        erro: "Você não tem permissão para solicitar esse cargo."
-      }, 403);
+        erro: "Informe o membro e o cargo."
+      }, 400);
     }
 
-    if (FOUNDERS.includes(userId) || userId === user.id) {
+    if (
+      FOUNDERS.includes(userId) ||
+      userId === user.id ||
+      roleId === "founder"
+    ) {
       return json({
         sucesso: false,
         erro: "Esta alteração não é permitida."
+      }, 403);
+    }
+
+    const role = await getRole(roleId, env);
+
+    if (!role || role.id === "founder") {
+      return json({
+        sucesso: false,
+        erro: "Cargo não encontrado ou não permitido."
+      }, 404);
+    }
+
+    // Administradores só podem solicitar os cargos básicos.
+    // Cargos personalizados são atribuídos por solicitação de fundador.
+    if (
+      !isFounder(user) &&
+      (
+        user.role !== "admin" ||
+        !BASIC_ROLES.includes(roleId)
+      )
+    ) {
+      return json({
+        sucesso: false,
+        erro: "Somente os Fundadores podem atribuir cargos personalizados."
       }, 403);
     }
 
@@ -147,7 +170,7 @@ async function criarSolicitacao(request, env, user) {
       }, 404);
     }
 
-    if (target.role === role) {
+    if (target.role === roleId) {
       return json({
         sucesso: false,
         erro: "O membro já possui esse cargo."
@@ -158,21 +181,20 @@ async function criarSolicitacao(request, env, user) {
       user_id: userId,
       nome: target.display_name,
       cargo_anterior: target.role,
-      novo_cargo: role
+      novo_cargo: roleId,
+      novo_cargo_nome: role.name
     };
 
     targetUserId = userId;
 
   } else if (tipo === "team_removal") {
-    const access = getAdminAccess(user);
+    const allowed =
+      await hasPermission(user, "users.manage", env) ||
+      await hasPermission(user, "team.manage", env);
 
     const userId = String(body.user_id || "").trim();
-    const allowedRoles = cargosRemoviveis(user);
 
-    if (
-      !access.permissions.includes("users.manage") &&
-      !access.permissions.includes("team.manage")
-    ) {
+    if (!allowed) {
       return json({
         sucesso: false,
         erro: "Seu cargo não permite solicitar remoções da equipe."
@@ -193,11 +215,33 @@ async function criarSolicitacao(request, env, user) {
       LIMIT 1
     `).bind(userId).first();
 
-    if (!target || !allowedRoles.includes(target.role)) {
+    if (!target || target.role === "founder" || target.role === "user") {
       return json({
         sucesso: false,
         erro: "Membro administrativo não encontrado ou protegido."
       }, 404);
+    }
+
+    const targetRole = await getRole(target.role, env);
+
+    if (!targetRole) {
+      return json({
+        sucesso: false,
+        erro: "O cargo atual do membro não foi encontrado."
+      }, 400);
+    }
+
+    if (
+      !isFounder(user) &&
+      (
+        user.role !== "admin" ||
+        !["moderator", "support"].includes(target.role)
+      )
+    ) {
+      return json({
+        sucesso: false,
+        erro: "Você não pode solicitar a remoção deste cargo."
+      }, 403);
     }
 
     payload = {
@@ -210,9 +254,13 @@ async function criarSolicitacao(request, env, user) {
     targetUserId = userId;
 
   } else if (tipo === "module_access") {
-    const access = getAdminAccess(user);
+    const allowed = await hasPermission(
+      user,
+      "permissions.manage",
+      env
+    );
 
-    if (!access.permissions.includes("permissions.manage")) {
+    if (!allowed) {
       return json({
         sucesso: false,
         erro: "Seu cargo não permite solicitar mudanças de permissões."
@@ -233,7 +281,10 @@ async function criarSolicitacao(request, env, user) {
 
     if (
       expiresAt !== null &&
-      (!Number.isSafeInteger(expiresAt) || expiresAt <= agora)
+      (
+        !Number.isSafeInteger(expiresAt) ||
+        expiresAt <= agora
+      )
     ) {
       return json({
         sucesso: false,
@@ -307,48 +358,50 @@ async function criarSolicitacao(request, env, user) {
 
     const id = crypto.randomUUID();
 
-    await env.DB.prepare(`
-      INSERT INTO admin_approval_requests (
+    await env.DB.batch([
+      env.DB.prepare(`
+        INSERT INTO admin_approval_requests (
+          id,
+          request_type,
+          target_user_id,
+          payload_json,
+          requested_by,
+          requested_at,
+          status
+        )
+        VALUES (?, ?, ?, ?, ?, ?, 'pending')
+      `).bind(
         id,
-        request_type,
-        target_user_id,
-        payload_json,
-        requested_by,
-        requested_at,
-        status
-      )
-      VALUES (?, ?, ?, ?, ?, ?, 'pending')
-    `).bind(
-      id,
-      tipo,
-      targetUserId,
-      JSON.stringify(payload),
-      user.id,
-      agora
-    ).run();
+        tipo,
+        targetUserId,
+        JSON.stringify(payload),
+        user.id,
+        agora
+      ),
 
-    await env.DB.prepare(`
-      INSERT INTO admin_audit_logs (
+      env.DB.prepare(`
+        INSERT INTO admin_audit_logs (
+          id,
+          request_id,
+          action,
+          actor_id,
+          target_user_id,
+          details_json,
+          created_at
+        )
+        VALUES (?, ?, 'request_created', ?, ?, ?, ?)
+      `).bind(
+        crypto.randomUUID(),
         id,
-        request_id,
-        action,
-        actor_id,
-        target_user_id,
-        details_json,
-        created_at
+        user.id,
+        targetUserId,
+        JSON.stringify({
+          ...payload,
+          request_type: tipo
+        }),
+        agora
       )
-      VALUES (?, ?, 'request_created', ?, ?, ?, ?)
-    `).bind(
-      crypto.randomUUID(),
-      id,
-      user.id,
-      targetUserId,
-      JSON.stringify({
-        ...payload,
-        request_type: tipo
-      }),
-      agora
-    ).run();
+    ]);
 
     return json({
       sucesso: true,
@@ -393,7 +446,7 @@ async function listarSolicitacoes(env) {
 
   return json({
     sucesso: true,
-    solicitacoes: result.results.map(item => {
+    solicitacoes: (result.results || []).map(item => {
       let dados = {};
 
       try {
@@ -444,33 +497,31 @@ async function listarLogs(env) {
     LIMIT 300
   `).all();
 
+  function parse(value) {
+    if (!value) return null;
+
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
+  }
+
   return json({
     sucesso: true,
-    logs: result.results.map(item => {
-      function parse(value) {
-        if (!value) return null;
-
-        try {
-          return JSON.parse(value);
-        } catch {
-          return value;
-        }
-      }
-
-      return {
-        id: item.id,
-        request_id: item.request_id,
-        acao: item.action,
-        ator_id: item.actor_id,
-        ator_nome: item.actor_name,
-        alvo_id: item.target_user_id,
-        alvo_nome: item.target_name,
-        antes: parse(item.before_json),
-        depois: parse(item.after_json),
-        detalhes: parse(item.details_json),
-        criado_em: item.created_at
-      };
-    })
+    logs: (result.results || []).map(item => ({
+      id: item.id,
+      request_id: item.request_id,
+      acao: item.action,
+      ator_id: item.actor_id,
+      ator_nome: item.actor_name,
+      alvo_id: item.target_user_id,
+      alvo_nome: item.target_name,
+      antes: parse(item.before_json),
+      depois: parse(item.after_json),
+      detalhes: parse(item.details_json),
+      criado_em: item.created_at
+    }))
   });
 }
 
@@ -544,23 +595,9 @@ async function avaliarSolicitacao(request, env, founder) {
       decision === "approved" &&
       ["role_change", "team_removal"].includes(approval.request_type)
     ) {
-      const validRemoval =
-        approval.request_type === "team_removal" &&
-        payload.novo_cargo === "user";
-
-      const validRoleChange =
-        approval.request_type === "role_change" &&
-        TEAM_ROLES.includes(payload.novo_cargo);
-
-      const validPreviousRole =
-        approval.request_type === "role_change"
-          ? ["user", ...TEAM_ROLES].includes(payload.cargo_anterior)
-          : TEAM_ROLES.includes(payload.cargo_anterior);
-
       if (
-        (!validRemoval && !validRoleChange) ||
         !payload.user_id ||
-        !validPreviousRole ||
+        !payload.cargo_anterior ||
         FOUNDERS.includes(payload.user_id) ||
         payload.user_id === founder.id
       ) {
@@ -568,6 +605,62 @@ async function avaliarSolicitacao(request, env, founder) {
           sucesso: false,
           erro: "Dados da alteração inválidos ou membro protegido."
         }, 400);
+      }
+
+      const previousRole = payload.cargo_anterior;
+      const target = await env.DB.prepare(`
+        SELECT id, role
+        FROM users
+        WHERE id = ?
+        LIMIT 1
+      `).bind(payload.user_id).first();
+
+      if (
+        !target ||
+        target.role !== previousRole ||
+        target.role === "founder"
+      ) {
+        return json({
+          sucesso: false,
+          erro: "O cargo atual do membro mudou ou ele está protegido."
+        }, 409);
+      }
+
+      if (approval.request_type === "role_change") {
+        const newRole = String(payload.novo_cargo || "");
+
+        if (!newRole || newRole === "founder") {
+          return json({
+            sucesso: false,
+            erro: "Cargo solicitado inválido."
+          }, 400);
+        }
+
+        const role = await getRole(newRole, env);
+
+        if (!role || role.id === "founder") {
+          return json({
+            sucesso: false,
+            erro: "O cargo solicitado não existe mais."
+          }, 400);
+        }
+
+      } else {
+        if (payload.novo_cargo !== "user") {
+          return json({
+            sucesso: false,
+            erro: "Dados da remoção inválidos."
+          }, 400);
+        }
+
+        const previous = await getRole(previousRole, env);
+
+        if (!previous || previousRole === "founder") {
+          return json({
+            sucesso: false,
+            erro: "O cargo anterior não é válido para remoção."
+          }, 400);
+        }
       }
 
       claim = env.DB.prepare(`
@@ -591,7 +684,7 @@ async function avaliarSolicitacao(request, env, founder) {
         now,
         note || null,
         requestId,
-        payload.cargo_anterior
+        previousRole
       );
 
     } else if (
@@ -685,7 +778,10 @@ async function avaliarSolicitacao(request, env, founder) {
       );
     }
 
-    if (decision === "approved" && approval.request_type === "module_access") {
+    if (
+      decision === "approved" &&
+      approval.request_type === "module_access"
+    ) {
       statements.push(
         env.DB.prepare(`
           INSERT INTO user_module_access (
