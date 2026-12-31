@@ -19,7 +19,8 @@ const CARGOS = {
   founder: "Fundador",
   admin: "Administrador",
   moderator: "Moderador",
-  support: "Suporte"
+  support: "Suporte",
+  user: "Usuário"
 };
 
 function criarElemento(tag, classe, texto) {
@@ -45,6 +46,19 @@ function ehAdministrador() {
 
 function podeSolicitarAlteracao() {
   return ehFundador() || ehAdministrador();
+}
+
+function podeSolicitarRemocao(membro) {
+  if (!podeSolicitarAlteracao()) return false;
+  if (!membro || membro.cargo === "founder") return false;
+  if (membro.protegido === true) return false;
+  if (membro.id === currentUserId) return false;
+
+  if (ehFundador()) {
+    return ["admin", "moderator", "support"].includes(membro.cargo);
+  }
+
+  return ["moderator", "support"].includes(membro.cargo);
 }
 
 function criarSeletorCargo(membro) {
@@ -129,27 +143,45 @@ function renderizarMembro(membro) {
       )
     );
   } else {
-    const select = criarSeletorCargo(membro);
+    if (["admin", "moderator", "support"].includes(membro.cargo)) {
+      const select = criarSeletorCargo(membro);
 
-    const saveButton = criarElemento(
-      "button",
-      "team-save",
-      "Solicitar alteração"
-    );
+      const saveButton = criarElemento(
+        "button",
+        "team-save",
+        "Solicitar alteração"
+      );
 
-    saveButton.type = "button";
-    saveButton.disabled = select.value === membro.cargo;
-
-    select.addEventListener("change", () => {
+      saveButton.type = "button";
       saveButton.disabled = select.value === membro.cargo;
-      saveButton.textContent = "Solicitar alteração";
-    });
 
-    saveButton.addEventListener("click", () => {
-      solicitarAlteracao(membro, select, saveButton);
-    });
+      select.addEventListener("change", () => {
+        saveButton.disabled = select.value === membro.cargo;
+        saveButton.textContent = "Solicitar alteração";
+      });
 
-    controls.append(select, saveButton);
+      saveButton.addEventListener("click", () => {
+        solicitarAlteracao(membro, select, saveButton);
+      });
+
+      controls.append(select, saveButton);
+    }
+
+    if (podeSolicitarRemocao(membro)) {
+      const removeButton = criarElemento(
+        "button",
+        "team-remove",
+        "Remover da equipe"
+      );
+
+      removeButton.type = "button";
+
+      removeButton.addEventListener("click", () => {
+        solicitarRemocao(membro, removeButton);
+      });
+
+      controls.appendChild(removeButton);
+    }
   }
 
   item.append(info, controls);
@@ -356,6 +388,60 @@ async function solicitarAlteracao(membro, select, button) {
   }
 }
 
+async function solicitarRemocao(membro, button) {
+  if (!podeSolicitarRemocao(membro)) return;
+
+  const confirmar = window.confirm(
+    "Solicitar a remoção de " +
+    (membro.nome || membro.username || "este usuário") +
+    " da equipe administrativa?\n\n" +
+    "A conta pessoal será mantida. O cargo será alterado para Usuário somente após aprovação de um fundador."
+  );
+
+  if (!confirmar) return;
+
+  button.disabled = true;
+  button.textContent = "Enviando...";
+
+  try {
+    const response = await fetch("/api/admin/approvals", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({
+        tipo: "team_removal",
+        user_id: membro.id
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.sucesso) {
+      throw new Error(
+        data.erro || "Não foi possível solicitar a remoção."
+      );
+    }
+
+    searchMessage.textContent =
+      "Solicitação de remoção enviada para aprovação dos Fundadores.";
+
+    message.textContent =
+      "Solicitação de remoção enviada para aprovação.";
+
+    button.textContent = "Remoção aguardando aprovação";
+
+  } catch (error) {
+    console.error("Erro ao solicitar remoção:", error);
+
+    searchMessage.textContent = error.message;
+    button.disabled = false;
+    button.textContent = "Remover da equipe";
+  }
+}
+
 async function iniciarPagina() {
   try {
     if (
@@ -388,7 +474,6 @@ async function iniciarPagina() {
 
     currentUserId = authData.usuario.id;
 
-    // A API /api/auth/me retorna o cargo no campo "cargo".
     currentRole =
       authData.usuario.cargo || authData.usuario.role || null;
 
@@ -414,7 +499,7 @@ async function iniciarPagina() {
       searchSection.hidden = false;
 
       searchMessage.textContent =
-        "Pesquise usuários e solicite cargos de Moderador ou Suporte.";
+        "Pesquise usuários e solicite cargos de Moderador ou Suporte. Você também pode solicitar a remoção de membros da equipe.";
 
       return;
     }
@@ -427,7 +512,6 @@ async function iniciarPagina() {
       return;
     }
 
-    // Moderadores e Suporte podem somente visualizar a equipe.
     searchSection.hidden = true;
     teamSection.hidden = false;
 
