@@ -139,6 +139,51 @@ async function criarSolicitacao(request, env, user) {
 
     targetUserId = userId;
 
+  } else if (tipo === "team_removal") {
+    const access = getAdminAccess(user);
+
+    if (
+      !access.permissions.includes("users.manage") &&
+      !access.permissions.includes("team.manage")
+    ) {
+      return json({
+        sucesso: false,
+        erro: "Seu cargo não permite solicitar remoções da equipe."
+      }, 403);
+    }
+
+    const userId = String(body.user_id || "").trim();
+
+    if (!userId || FOUNDERS.includes(userId) || userId === user.id) {
+      return json({
+        sucesso: false,
+        erro: "Esta remoção não é permitida."
+      }, 403);
+    }
+
+    const target = await env.DB.prepare(`
+      SELECT id, display_name, role
+      FROM users
+      WHERE id = ?
+      LIMIT 1
+    `).bind(userId).first();
+
+    if (!target || !TEAM_ROLES.includes(target.role)) {
+      return json({
+        sucesso: false,
+        erro: "Membro administrativo não encontrado ou protegido."
+      }, 404);
+    }
+
+    payload = {
+      user_id: userId,
+      nome: target.display_name,
+      cargo_anterior: target.role,
+      novo_cargo: "user"
+    };
+
+    targetUserId = userId;
+
   } else if (tipo === "module_access") {
     const access = getAdminAccess(user);
 
@@ -467,10 +512,22 @@ async function avaliarSolicitacao(request, env, founder) {
     const now = Math.floor(Date.now() / 1000);
     let claim;
 
-    if (decision === "approved" && approval.request_type === "role_change") {
+    if (
+      decision === "approved" &&
+      ["role_change", "team_removal"].includes(approval.request_type)
+    ) {
+      const validRemoval =
+        approval.request_type === "team_removal" &&
+        payload.novo_cargo === "user";
+
+      const validRoleChange =
+        approval.request_type === "role_change" &&
+        TEAM_ROLES.includes(payload.novo_cargo);
+
       if (
-        !TEAM_ROLES.includes(payload.novo_cargo) ||
+        (!validRemoval && !validRoleChange) ||
         !payload.user_id ||
+        !TEAM_ROLES.includes(payload.cargo_anterior) ||
         FOUNDERS.includes(payload.user_id)
       ) {
         return json({
@@ -572,7 +629,10 @@ async function avaliarSolicitacao(request, env, founder) {
 
     const statements = [claim];
 
-    if (decision === "approved" && approval.request_type === "role_change") {
+    if (
+      decision === "approved" &&
+      ["role_change", "team_removal"].includes(approval.request_type)
+    ) {
       statements.push(
         env.DB.prepare(`
           UPDATE users
@@ -581,7 +641,9 @@ async function avaliarSolicitacao(request, env, founder) {
             AND role = ?
             AND role <> 'founder'
         `).bind(
-          payload.novo_cargo,
+          approval.request_type === "team_removal"
+            ? "user"
+            : payload.novo_cargo,
           now,
           payload.user_id,
           payload.cargo_anterior
@@ -661,7 +723,10 @@ async function avaliarSolicitacao(request, env, founder) {
             }
           : null
       ),
-      JSON.stringify({ note }),
+      JSON.stringify({
+        note,
+        request_type: approval.request_type
+      }),
       now
     ).run();
 
