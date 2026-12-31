@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b14">
+  <meta name="description" content="Gerencie seu perfil no Yumi Nexus.">
+
+  <title>Meu perfil | Yumi Nexus</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/profile.css">
+
+  <script src="/js/profile.js" defer></script>
+</head>
+<body>
+
+  <div id="profile-loading">
+    Verificando sua sessão...
+  </div>
+
+  <main id="profile-page" class="profile-container" hidden>
+
+    <header class="profile-header">
+      <a href="/dashboard.html" class="profile-brand">
+        YUMI<span>NEXUS</span>
+      </a>
+
+      <a href="/dashboard.html" class="profile-back">
+        ← Voltar ao Dashboard
+      </a>
+    </header>
+
+    <section class="profile-heading">
+      <span class="profile-eyebrow">SUA CONTA</span>
+      <h1>Meu perfil</h1>
+      <p>Consulte e atualize as informações da sua conta.</p>
+    </section>
+
+    <section class="profile-card">
+
+      <div class="profile-avatar-area">
+
+        <div class="profile-avatar">
+          <span id="profile-avatar-placeholder">YN</span>
+
+          <img
+            id="profile-avatar-image"
+            alt="Sua foto de perfil"
+            hidden
+          >
+        </div>
+
+        <div class="profile-avatar-info">
+          <strong id="profile-name-heading">Carregando...</strong>
+          <span id="profile-username-heading">@usuario</span>
+        </div>
+
+      </div>
+
+      <div class="profile-avatar-actions">
+        <label for="avatar-file" class="profile-button">
+          Escolher foto
+        </label>
+
+        <input
+          type="file"
+          id="avatar-file"
+          accept="image/png,image/jpeg,image/webp"
+          hidden
+        >
+
+        <button
+          type="button"
+          id="remove-avatar"
+          class="profile-button secondary"
+        >
+          Remover foto
+        </button>
+      </div>
+
+      <p class="profile-hint">
+        PNG, JPG ou WebP. Tamanho máximo: 256 KB.
+      </p>
+
+      <p id="avatar-message" class="profile-message" role="status"></p>
+
+    </section>
+
+    <section class="profile-card">
+
+      <div class="profile-section-heading">
+        <h2>Informações da conta</h2>
+        <p>Dados vinculados à sua sessão.</p>
+      </div>
+
+      <div class="profile-field">
+        <label>Nome de exibição</label>
+        <div id="profile-display-name" class="profile-value">
+          Carregando...
+        </div>
+      </div>
+
+      <div class="profile-field">
+        <label>Nome de usuário</label>
+
+        <div class="profile-edit-row">
+          <input
+            type="text"
+            id="profile-username"
+            minlength="3"
+            maxlength="20"
+            autocomplete="username"
+            placeholder="Seu username"
+          >
+
+          <button type="button" id="save-username">
+            Salvar
+          </button>
+        </div>
+
+        <small>
+          De 3 a 20 caracteres: letras minúsculas, números ou _.
+        </small>
+      </div>
+
+      <div class="profile-field">
+        <label>E-mail</label>
+        <div id="profile-email" class="profile-value">
+          Carregando...
+        </div>
+      </div>
+
+      <div class="profile-field">
+        <label>Cargo na plataforma</label>
+        <div id="profile-role" class="profile-value">
+          Carregando...
+        </div>
+      </div>
+
+      <p id="account-message" class="profile-message" role="status"></p>
+
+    </section>
+
+    <footer class="profile-footer">
+      Yumi Nexus · Yumi Studio
+    </footer>
+
+  </main>
+
+</body>
+</html>
