@@ -5,121 +5,227 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#10121b">
-  <title>Administração | Yumi Nexus</title>
+  <title>Painel administrativo | Yumi Nexus</title>
   <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
-  <header class="admin-topbar">
-    <a href="/dashboard.html" class="admin-brand">
-      <span>Yumi Nexus</span>
-      <small>Administração</small>
-    </a>
 
-    <nav class="admin-nav">
-      <a href="/dashboard.html">Início</a>
-      <a href="/admin.html" class="active">Painel</a>
-      <a href="/admin-team.html" id="team-nav-link" hidden>Equipe</a>
-      <a href="/admin-approvals.html" id="approvals-nav-link" hidden>
-        Aprovações
-        <span id="approvals-nav-count"></span>
+  <div id="admin-loading" class="admin-loading">
+    Verificando acesso administrativo...
+  </div>
+
+  <div id="admin-dashboard" hidden>
+
+    <header class="admin-topbar">
+      <a href="/dashboard.html" class="admin-brand">
+        <strong>Yumi Nexus</strong>
+        <small>Administração</small>
       </a>
-    </nav>
-  </header>
 
-  <main class="admin-container">
-    <section class="admin-heading">
-      <div>
-        <p class="admin-eyebrow">YUMI NEXUS</p>
-        <h1>Painel administrativo</h1>
-        <p>Gerencie usuários, equipe e configurações administrativas.</p>
-      </div>
-      <button type="button" id="refresh-admin">Atualizar painel</button>
-    </section>
+      <nav class="admin-nav">
+        <a href="/dashboard.html">Início</a>
+        <a href="/admin.html" class="active">Painel</a>
+        <a href="#admin-users">Usuários</a>
+        <a href="/admin-team.html" id="team-nav-link" hidden>Equipe</a>
+        <a href="/admin-permissions.html">Permissões</a>
+        <a href="/admin-approvals.html" id="approvals-nav-link" hidden>
+          Aprovações
+          <span id="approvals-nav-count"></span>
+        </a>
+      </nav>
 
-    <p id="admin-message" role="status"></p>
-
-    <section class="admin-stats" id="admin-stats">
-      <article class="admin-card">
-        <span>Usuários</span>
-        <strong id="total-users">—</strong>
-      </article>
-      <article class="admin-card">
-        <span>Usuários ativos</span>
-        <strong id="active-users">—</strong>
-      </article>
-      <article class="admin-card">
-        <span>Equipe</span>
-        <strong id="total-team">—</strong>
-      </article>
-    </section>
-
-    <section class="admin-section">
-      <div class="admin-section-heading">
-        <div>
-          <h2>Gerenciamento</h2>
-          <p>Acesse as áreas disponíveis para sua permissão.</p>
+      <div class="admin-user-details">
+        <div class="admin-avatar">
+          <span id="admin-avatar-placeholder">YN</span>
+          <img id="admin-avatar-image" alt="Foto de perfil" hidden>
         </div>
-      </div>
 
-      <div class="admin-options">
-        <a href="/admin-users.html" class="admin-option" id="users-option" hidden>
-          <span class="admin-option-icon">👥</span>
-          <span class="admin-option-content">
-            <strong>Gerenciar usuários</strong>
-            <small>Consultar e administrar contas cadastradas.</small>
-          </span>
-          <span class="admin-option-arrow">→</span>
-        </a>
-
-        <a href="/admin-team.html" class="admin-option" id="team-option" hidden>
-          <span class="admin-option-icon">🛡️</span>
-          <span class="admin-option-content">
-            <strong>Gerenciar equipe</strong>
-            <small>Consultar membros e solicitar alterações de cargos.</small>
-          </span>
-          <span class="admin-option-arrow">→</span>
-        </a>
-
-        <a href="/admin-permissions.html" class="admin-option" id="permissions-option" hidden>
-          <span class="admin-option-icon">🔐</span>
-          <span class="admin-option-content">
-            <strong>Permissões e módulos</strong>
-            <small>Consultar acessos e solicitar alterações.</small>
-          </span>
-          <span class="admin-option-arrow">→</span>
-        </a>
-
-        <a href="/admin-approvals.html" class="admin-option" id="approvals-option" hidden>
-          <span class="admin-option-icon">📋</span>
-          <span class="admin-option-content">
-            <strong>Central de aprovações</strong>
-            <small>Revisar solicitações administrativas pendentes.</small>
-            <small id="approvals-option-count"></small>
-          </span>
-          <span class="admin-option-arrow">→</span>
-        </a>
-      </div>
-    </section>
-
-    <section class="admin-section">
-      <div class="admin-section-heading">
-        <div>
-          <h2>Conta administrativa</h2>
-          <p>Informações da sessão atual.</p>
-        </div>
-      </div>
-
-      <div class="admin-card admin-account-card">
         <div>
           <strong id="admin-user-name">Carregando...</strong>
-          <p id="admin-user-role">Verificando permissões...</p>
+          <span id="account-role">Equipe administrativa</span>
         </div>
-        <a href="/profile.html">Meu perfil →</a>
       </div>
-    </section>
-  </main>
+    </header>
+
+    <main class="admin-container">
+
+      <section class="admin-heading">
+        <div>
+          <p class="admin-eyebrow">YUMI NEXUS · CONTROLE</p>
+          <h1>Painel administrativo</h1>
+          <p>Gerenciamento e acompanhamento da plataforma.</p>
+        </div>
+      </section>
+
+      <section class="admin-section">
+        <div class="admin-section-heading">
+          <div>
+            <h2>Visão geral</h2>
+            <p>Informações atuais do sistema.</p>
+          </div>
+
+          <button type="button" id="refresh-stats">
+            Atualizar
+          </button>
+        </div>
+
+        <p id="stats-message" role="status">
+          Carregando estatísticas...
+        </p>
+
+        <div class="admin-stats">
+          <article class="admin-card">
+            <span>Usuários cadastrados</span>
+            <strong id="stat-users">—</strong>
+          </article>
+
+          <article class="admin-card">
+            <span>Usuários ativos</span>
+            <strong id="stat-active-users">—</strong>
+          </article>
+
+          <article class="admin-card">
+            <span>Módulos ativos</span>
+            <strong id="stat-modules">—</strong>
+          </article>
+
+          <article class="admin-card">
+            <span>Sessões ativas</span>
+            <strong id="stat-sessions">—</strong>
+          </article>
+        </div>
+      </section>
+
+      <section class="admin-section">
+        <div class="admin-section-heading">
+          <div>
+            <h2>Gerenciamento</h2>
+            <p>Acesse as ferramentas administrativas disponíveis.</p>
+          </div>
+        </div>
+
+        <div class="admin-options">
+
+          <a href="#admin-users" class="admin-option">
+            <span class="admin-option-icon">👥</span>
+            <span class="admin-option-content">
+              <strong>Gerenciar usuários</strong>
+              <small>Consultar as contas cadastradas na plataforma.</small>
+            </span>
+            <span class="admin-option-arrow">→</span>
+          </a>
+
+          <a href="/admin-team.html" class="admin-option" id="team-option" hidden>
+            <span class="admin-option-icon">🛡️</span>
+            <span class="admin-option-content">
+              <strong>Gerenciar equipe</strong>
+              <small>Consultar membros e solicitar alterações de cargos.</small>
+            </span>
+            <span class="admin-option-arrow">→</span>
+          </a>
+
+          <a href="/admin-permissions.html" class="admin-option">
+            <span class="admin-option-icon">🔐</span>
+            <span class="admin-option-content">
+              <strong>Permissões e módulos</strong>
+              <small>Consultar acessos e solicitar alterações.</small>
+            </span>
+            <span class="admin-option-arrow">→</span>
+          </a>
+
+          <a href="/admin-approvals.html" class="admin-option" id="approvals-option" hidden>
+            <span class="admin-option-icon">📋</span>
+            <span class="admin-option-content">
+              <strong>Central de aprovações</strong>
+              <small>Revisar solicitações administrativas dos fundadores.</small>
+              <small id="approvals-option-count"></small>
+            </span>
+            <span class="admin-option-arrow">→</span>
+          </a>
+
+        </div>
+      </section>
+
+      <section class="admin-section" id="admin-users">
+        <div class="admin-section-heading">
+          <div>
+            <h2>Usuários cadastrados</h2>
+            <p>Consulte e pesquise as contas da plataforma.</p>
+          </div>
+
+          <button type="button" id="refresh-users">
+            Atualizar lista
+          </button>
+        </div>
+
+        <div class="admin-search">
+          <input
+            type="search"
+            id="user-search"
+            placeholder="Pesquisar por nome, username ou e-mail..."
+            autocomplete="off"
+          >
+        </div>
+
+        <p id="users-message" role="status">
+          Carregando usuários...
+        </p>
+
+        <div id="admin-users-list" class="admin-users-list">
+          <p class="admin-empty">Consultando usuários...</p>
+        </div>
+
+        <div class="admin-pagination">
+          <button type="button" id="users-prev" disabled>
+            Anterior
+          </button>
+
+          <span id="users-page-info">Página 1 de 1</span>
+
+          <button type="button" id="users-next" disabled>
+            Próxima
+          </button>
+        </div>
+      </section>
+
+      <section class="admin-section">
+        <div class="admin-section-heading">
+          <div>
+            <h2>Estado do sistema</h2>
+            <p>Informações de disponibilidade da plataforma.</p>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <p>
+            **Status:**
+            <strong id="system-status">Verificando...</strong>
+          </p>
+          <p id="system-version">Consultando versão...</p>
+        </div>
+      </section>
+
+      <section class="admin-section">
+        <div class="admin-section-heading">
+          <div>
+            <h2>Sua conta</h2>
+            <p>Informações da sessão administrativa atual.</p>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <strong id="admin-user-role">Cargo administrativo</strong>
+          <p>As ações disponíveis dependem das permissões da sua conta.</p>
+          <a href="/profile.html">Abrir meu perfil →</a>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
 
   <script src="/js/admin.js" defer></script>
   <script src="/js/admin-approvals-nav.js" defer></script>
+
 </body>
 </html>
