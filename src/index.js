@@ -1,7 +1,7 @@
 
 import { handleAuth } from "./auth.js";
 import { getAuthenticatedUser } from "./security.js";
-import { getAdminAccess } from "./admin-access.js";
+import { getAdminAccessFromDB } from "./admin-access.js";
 import { handleModuleAdmin } from "./module-admin.js";
 import { handleAvatar } from "./avatar.js";
 import { handleAdminStats } from "./admin-stats.js";
@@ -246,7 +246,7 @@ export default {
       const auth = await requireUser(request, env);
       if (!auth.autorizado) return auth.response;
 
-      const access = getAdminAccess(auth.user);
+      const access = await getAdminAccessFromDB(auth.user, env);
 
       if (!access.authorized) {
         return json({
@@ -273,7 +273,7 @@ export default {
       return handleAdminTeam(request, env);
     }
 
-    // ADMINISTRAÇÃO DE PERMISSÕES
+    // ADMINISTRAÇÃO DE PERMISSÕES DOS MÓDULOS
     if (url.pathname === "/api/admin/modules/access") {
       return handleModuleAdmin(request, env);
     }
