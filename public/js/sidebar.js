@@ -1,0 +1,301 @@
+(() => {
+  "use strict";
+
+  const STYLE_ID = "yumi-shared-sidebar-style";
+
+  const style = document.createElement("style");
+  style.id = STYLE_ID;
+  style.textContent = `
+    .yumi-menu-toggle {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 80;
+      width: 42px;
+      height: 42px;
+      border: 1px solid #ffffff25;
+      border-radius: 9px;
+      background: #151522;
+      color: #fff;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .yumi-sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: #0009;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s;
+    }
+
+    .yumi-sidebar {
+      position: fixed;
+      z-index: 100;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 270px;
+      padding: 25px 18px;
+      overflow-y: auto;
+      background: #11111e;
+      border-right: 1px solid #ffffff15;
+      transform: translateX(-100%);
+      transition: transform .25s ease;
+      color: #f5f3ff;
+      font-family: Arial, sans-serif;
+    }
+
+    body.yumi-menu-open .yumi-sidebar {
+      transform: translateX(0);
+    }
+
+    body.yumi-menu-open .yumi-sidebar-overlay {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .yumi-sidebar-brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 35px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+
+    .yumi-sidebar-brand span {
+      color: #a78bfa;
+    }
+
+    .yumi-sidebar-close {
+      border: 0;
+      background: transparent;
+      color: white;
+      font-size: 25px;
+      cursor: pointer;
+    }
+
+    .yumi-sidebar-label {
+      display: block;
+      margin: 22px 10px 9px;
+      color: #89869f;
+      font-size: 10px;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+    }
+
+    .yumi-sidebar a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      margin: 4px 0;
+      border-radius: 8px;
+      color: #c7c3d8;
+      font-size: 14px;
+      text-decoration: none;
+    }
+
+    .yumi-sidebar a:hover,
+    .yumi-sidebar a.active {
+      color: white;
+      background: #a78bfa22;
+    }
+
+    @media (min-width: 1100px) {
+      .yumi-menu-toggle {
+        position: fixed;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const oldSidebar = document.getElementById("sidebar");
+  const oldOverlay = document.getElementById("sidebar-overlay");
+
+  if (oldSidebar) oldSidebar.remove();
+  if (oldOverlay) oldOverlay.remove();
+
+  document.querySelectorAll(".yumi-sidebar, .yumi-sidebar-overlay")
+    .forEach(element => element.remove());
+
+  let toggle = document.getElementById("menu-toggle");
+
+  if (!toggle) {
+    toggle = document.createElement("button");
+    toggle.id = "menu-toggle";
+    toggle.className = "yumi-menu-toggle";
+    toggle.type = "button";
+    toggle.textContent = "☰";
+    toggle.setAttribute("aria-label", "Abrir menu");
+    toggle.setAttribute("aria-expanded", "false");
+    document.body.prepend(toggle);
+  }
+
+  toggle.classList.add("yumi-menu-toggle");
+
+  const overlay = document.createElement("div");
+  overlay.className = "yumi-sidebar-overlay";
+
+  const sidebar = document.createElement("aside");
+  sidebar.className = "yumi-sidebar";
+
+  sidebar.innerHTML = `
+    <div class="yumi-sidebar-brand">
+      <div>YUMI<span>NEXUS</span></div>
+      <button class="yumi-sidebar-close" type="button"
+        aria-label="Fechar menu">×</button>
+    </div>
+
+    <span class="yumi-sidebar-label">PRINCIPAL</span>
+
+    <a href="/">⌂ Início</a>
+    <a href="/dashboard.html">▦ Dashboard</a>
+    <a href="/account.html">⚙ Minha Conta</a>
+
+    <div id="yumi-admin-navigation" hidden>
+      <span class="yumi-sidebar-label">ADMINISTRAÇÃO</span>
+      <div id="yumi-admin-links"></div>
+    </div>
+  `;
+
+  document.body.prepend(overlay);
+  document.body.prepend(sidebar);
+
+  const closeButton = sidebar.querySelector(".yumi-sidebar-close");
+
+  function openMenu() {
+    document.body.classList.add("yumi-menu-open");
+    toggle.setAttribute("aria-expanded", "true");
+  }
+
+  function closeMenu() {
+    document.body.classList.remove("yumi-menu-open");
+    toggle.setAttribute("aria-expanded", "false");
+  }
+
+  toggle.addEventListener("click", () => {
+    document.body.classList.contains("yumi-menu-open")
+      ? closeMenu()
+      : openMenu();
+  });
+
+  closeButton.addEventListener("click", closeMenu);
+  overlay.addEventListener("click", closeMenu);
+
+  sidebar.querySelectorAll("a").forEach(link => {
+    link.addEventListener("click", closeMenu);
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeMenu();
+  });
+
+  const currentPath = window.location.pathname.replace(/\/$/, "") || "/";
+
+  sidebar.querySelectorAll("a").forEach(link => {
+    const linkPath = new URL(link.href).pathname.replace(/\/$/, "") || "/";
+
+    if (linkPath === currentPath) {
+      link.classList.add("active");
+    }
+  });
+
+  async function loadAdministrativeLinks() {
+    try {
+      const response = await fetch("/api/admin/access", {
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+
+      if (!response.ok) return;
+
+      const data = await response.json();
+
+      if (!data.sucesso) return;
+
+      const permissions = Array.isArray(data.permissoes)
+        ? data.permissoes
+        : [];
+
+      const userResponse = await fetch("/api/auth/me", {
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+
+      if (!userResponse.ok) return;
+
+      const userData = await userResponse.json();
+      const user = userData.usuario;
+
+      if (!user) return;
+
+      const role = String(user.cargo || user.role || "")
+        .toLowerCase();
+
+      const isFounder = role === "founder";
+      const isAdmin = role === "admin";
+
+      const links = [];
+
+      if (isFounder || isAdmin) {
+        links.push({
+          href: "/admin.html",
+          label: "◈ Painel Administrativo"
+        });
+      }
+
+      if (permissions.includes("team.view")) {
+        links.push({
+          href: "/admin-team.html",
+          label: "♟ Gerenciar equipe"
+        });
+      }
+
+      if (permissions.includes("permissions.manage")) {
+        links.push({
+          href: "/admin-permissions.html",
+          label: "⚙ Central de Permissões"
+        });
+      }
+
+      if (isFounder) {
+        links.push({
+          href: "/admin-approvals.html",
+          label: "▤ Aprovações"
+        });
+      }
+
+      if (links.length === 0) return;
+
+      const container = document.getElementById("yumi-admin-links");
+      const section = document.getElementById("yumi-admin-navigation");
+
+      links.forEach(item => {
+        const link = document.createElement("a");
+        link.href = item.href;
+        link.textContent = item.label;
+
+        const linkPath = new URL(link.href).pathname.replace(/\/$/, "");
+
+        if (linkPath === currentPath) {
+          link.classList.add("active");
+        }
+
+        link.addEventListener("click", closeMenu);
+        container.appendChild(link);
+      });
+
+      section.hidden = false;
+
+    } catch (error) {
+      console.error("Erro ao carregar menu administrativo:", error);
+    }
+  }
+
+  loadAdministrativeLinks();
+})();
