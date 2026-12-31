@@ -1,198 +1,110 @@
 
-const authStatus = document.getElementById("auth-status");
-const dashboard = document.getElementById("dashboard");
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b14">
+  <meta name="description" content="Central de serviços do Yumi Nexus.">
 
-function mostrarAvatar(dataUrl) {
-  const image = document.getElementById("dashboard-avatar-image");
-  const placeholder = document.getElementById("dashboard-avatar-placeholder");
+  <title>Dashboard | Yumi Nexus</title>
 
-  if (!image || !placeholder) return;
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
 
-  if (dataUrl) {
-    image.src = dataUrl;
-    image.hidden = false;
-    placeholder.hidden = true;
+  <script src="/js/sidebar.js" defer></script>
+  <script src="/js/dashboard.js" defer></script>
+</head>
+<body>
 
-    image.onerror = () => {
-      image.hidden = true;
-      placeholder.hidden = false;
-    };
-  } else {
-    image.removeAttribute("src");
-    image.hidden = true;
-    placeholder.hidden = false;
-  }
-}
+  <div id="auth-status">Verificando sua sessão...</div>
 
-async function carregarAvatar() {
-  try {
-    const response = await fetch("/api/account/avatar", {
-      credentials: "same-origin",
-      cache: "no-store"
-    });
+  <div id="dashboard" hidden>
 
-    if (!response.ok) return;
+    <header class="topbar">
+      <button
+        class="menu-toggle"
+        id="menu-toggle"
+        type="button"
+        aria-label="Abrir menu"
+        aria-expanded="false"
+      >☰</button>
 
-    const data = await response.json();
+      <a class="logo" href="/">YUMI<span>NEXUS</span></a>
+    </header>
 
-    if (data.sucesso) {
-      mostrarAvatar(data.avatar || null);
-    }
-  } catch (error) {
-    console.error("Erro ao carregar foto de perfil:", error);
-  }
-}
+    <main class="products">
 
-async function iniciarDashboard() {
-  try {
-    const response = await fetch("/api/auth/me", {
-      credentials: "same-origin",
-      cache: "no-store"
-    });
+      <div class="section-heading">
+        <span class="tag">CENTRAL DE CONTROLE</span>
 
-    const data = await response.json();
+        <h2>Yumi Dashboard</h2>
 
-    if (!response.ok || !data.sucesso || !data.usuario) {
-      window.location.replace("/login.html");
-      return;
-    }
+        <p>Gerencie e acompanhe o ecossistema Nexus.</p>
 
-    document.getElementById("user-name").textContent =
-      data.usuario.nome || data.usuario.username || "Usuário";
+        <div class="account-area">
 
-    authStatus.hidden = true;
-    dashboard.hidden = false;
+          <div class="dashboard-profile">
+            <div class="dashboard-avatar" id="dashboard-avatar">
+              <span id="dashboard-avatar-placeholder">YN</span>
 
-    await Promise.all([
-      carregarStatus(),
-      carregarModulos(),
-      carregarAvatar()
-    ]);
+              <img
+                id="dashboard-avatar-image"
+                alt="Foto de perfil"
+                hidden
+              >
+            </div>
 
-  } catch (error) {
-    console.error("Erro ao iniciar dashboard:", error);
+            <span>
+              Olá,
+              <span class="user-name" id="user-name">Usuário</span>
+            </span>
+          </div>
 
-    authStatus.textContent =
-      "Não foi possível verificar sua sessão. Tente novamente.";
-  }
-}
+          <button class="logout-button" id="logout-button" type="button">
+            Sair da conta
+          </button>
+        </div>
+      </div>
 
-async function carregarStatus() {
-  const status = document.getElementById("system-status");
-  const message = document.getElementById("system-message");
+      <section class="about">
+        <span class="tag">STATUS DO SISTEMA</span>
 
-  try {
-    const response = await fetch("/api/status", {
-      cache: "no-store"
-    });
+        <h2 id="system-status">Verificando...</h2>
 
-    const data = await response.json();
+        <p id="system-message">
+          Conectando ao servidor do Yumi Nexus.
+        </p>
+      </section>
 
-    status.textContent =
-      response.ok && data.status === "online"
-        ? "Sistema online"
-        : "Sistema indisponível";
+      <div class="section-heading" style="margin-top:55px;">
+        <span class="tag">ECOSSISTEMA</span>
 
-    message.textContent =
-      "Yumi Nexus versão " + (data.versao || "indefinida");
+        <h2>Seus módulos</h2>
 
-  } catch {
-    status.textContent = "Não foi possível verificar";
-    message.textContent = "Falha ao consultar o servidor.";
-  }
-}
+        <p>
+          As permissões são consultadas diretamente no servidor.
+        </p>
+      </div>
 
-async function carregarModulos() {
-  const container = document.getElementById("modules-list");
+      <div class="cards" id="modules-list">
+        <article class="product-card">
+          <h3>Carregando módulos...</h3>
+          <p>Aguarde enquanto consultamos suas permissões.</p>
+        </article>
+      </div>
 
-  try {
-    const response = await fetch("/api/modules", {
-      credentials: "same-origin",
-      cache: "no-store"
-    });
+    </main>
 
-    const data = await response.json();
+    <footer>
+      <strong>YUMI NEXUS</strong>
 
-    if (
-      !response.ok ||
-      !data.sucesso ||
-      !Array.isArray(data.modulos)
-    ) {
-      throw new Error("Não foi possível consultar as permissões.");
-    }
+      <p>Yumi Studio · Central de controle</p>
 
-    container.replaceChildren();
+      <span id="updated-at">Aguardando dados...</span>
+    </footer>
 
-    if (data.modulos.length === 0) {
-      container.textContent = "Nenhum módulo disponível.";
-      return;
-    }
+  </div>
 
-    data.modulos.forEach(modulo => {
-      const card = document.createElement("article");
-      card.className = "product-card module-card";
-
-      const identificador = document.createElement("div");
-      identificador.className = "module-id";
-      identificador.textContent = modulo.id;
-
-      const titulo = document.createElement("h3");
-      titulo.textContent = modulo.nome;
-
-      const descricao = document.createElement("p");
-      descricao.textContent = modulo.descricao || "";
-
-      const estado = document.createElement("span");
-      estado.className =
-        "module-status " +
-        (modulo.acesso ? "allowed" : "locked");
-
-      estado.textContent = modulo.acesso
-        ? "✓ ACESSO LIBERADO"
-        : "🔒 ACESSO NÃO LIBERADO";
-
-      card.append(
-        identificador,
-        titulo,
-        descricao,
-        estado
-      );
-
-      container.appendChild(card);
-    });
-
-    document.getElementById("updated-at").textContent =
-      "Atualizado em " + new Date().toLocaleString("pt-BR");
-
-  } catch (error) {
-    container.replaceChildren();
-
-    const aviso = document.createElement("p");
-    aviso.className = "error-message";
-    aviso.textContent =
-      error.message || "Erro ao carregar os módulos.";
-
-    container.appendChild(aviso);
-  }
-}
-
-document.getElementById("logout-button").addEventListener(
-  "click",
-  async () => {
-    const button = document.getElementById("logout-button");
-
-    button.disabled = true;
-    button.textContent = "Saindo...";
-
-    try {
-      await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "same-origin"
-      });
-    } finally {
-      window.location.replace("/login.html");
-    }
-  }
-);
-
-iniciarDashboard();
+</body>
+</html>
