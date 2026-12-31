@@ -217,7 +217,8 @@ async function carregarEquipe() {
 }
 
 async function pesquisarUsuarios() {
-  if (!ehAdministrador() || !searchInput) return;
+  if (!ehAdministrador() && !ehFundador()) return;
+  if (!searchInput) return;
 
   const busca = searchInput.value.trim();
 
@@ -387,8 +388,9 @@ async function iniciarPagina() {
 
     currentUserId = authData.usuario.id;
 
-    // security.js fornece o cargo pelo campo "role".
-    currentRole = authData.usuario.role;
+    // A API /api/auth/me retorna o cargo no campo "cargo".
+    currentRole =
+      authData.usuario.cargo || authData.usuario.role || null;
 
     const cargosPermitidos = [
       "founder",
