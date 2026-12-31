@@ -1,29 +1,46 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0b0b14">
+
   <title>Minha conta | Yumi Nexus</title>
+
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/account.css">
 </head>
 
 <body>
+
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div>YUMI<span>NEXUS</span></div>
+      <button class="menu-close" id="menu-close" aria-label="Fechar menu">×</button>
+    </div>
+
+    <span class="sidebar-label">PRINCIPAL</span>
+
+    <a href="/">⌂ Início</a>
+    <a href="/dashboard.html">▦ Dashboard</a>
+    <a href="/account.html" class="active">⚙ Minha conta</a>
+  </aside>
+
   <header class="topbar">
-    <a class="logo" href="/dashboard.html">
-      YUMI<span>NEXUS</span>
-    </a>
-    <nav>
-      <a class="top-link" href="/dashboard.html">Dashboard</a>
-    </nav>
+    <button
+      class="menu-toggle"
+      id="menu-toggle"
+      aria-label="Abrir menu"
+      aria-expanded="false"
+    >☰</button>
+
+    <a class="logo" href="/">YUMI<span>NEXUS</span></a>
   </header>
 
   <main class="account-page">
-    <a class="account-back" href="/dashboard.html">
-      ← Voltar ao dashboard
-    </a>
 
     <div class="section-heading">
       <span class="tag">CONFIGURAÇÕES</span>
@@ -188,7 +205,41 @@
         Ao alterar a senha, as outras sessões da conta serão encerradas.
       </div>
     </section>
+
   </main>
+
+  <script>
+    const menuToggle = document.getElementById("menu-toggle");
+    const menuClose = document.getElementById("menu-close");
+    const overlay = document.getElementById("sidebar-overlay");
+
+    function abrirMenu() {
+      document.body.classList.add("menu-open");
+      menuToggle.setAttribute("aria-expanded", "true");
+    }
+
+    function fecharMenu() {
+      document.body.classList.remove("menu-open");
+      menuToggle.setAttribute("aria-expanded", "false");
+    }
+
+    menuToggle.addEventListener("click", () => {
+      document.body.classList.contains("menu-open")
+        ? fecharMenu()
+        : abrirMenu();
+    });
+
+    menuClose.addEventListener("click", fecharMenu);
+    overlay.addEventListener("click", fecharMenu);
+
+    document.querySelectorAll(".sidebar a").forEach(link => {
+      link.addEventListener("click", fecharMenu);
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") fecharMenu();
+    });
+  </script>
 
   <script src="/js/account.js"></script>
 </body>
