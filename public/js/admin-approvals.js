@@ -15,6 +15,7 @@ const elements = {
 };
 
 let requests = [];
+let logs = [];
 let currentUser = null;
 let loading = false;
 
@@ -61,6 +62,16 @@ function statusName(status) {
   };
 
   return statuses[status] || status || "Desconhecido";
+}
+
+function actionName(action) {
+  const actions = {
+    request_created: "Solicitação criada",
+    approved: "Solicitação aprovada",
+    rejected: "Solicitação rejeitada"
+  };
+
+  return actions[action] || action || "Ação administrativa";
 }
 
 function createElement(tag, className = "", text) {
@@ -183,22 +194,6 @@ function renderRequest(request) {
     return card;
   }
 
-  const isOwnRequest =
-    currentUser &&
-    request.solicitado_por === currentUser.id;
-
-  if (isOwnRequest) {
-    card.appendChild(
-      createElement(
-        "p",
-        "approval-warning",
-        "Você não pode avaliar sua própria solicitação."
-      )
-    );
-
-    return card;
-  }
-
   const reviewArea = createElement("div", "approval-review");
 
   const noteLabel = createElement(
@@ -300,6 +295,87 @@ function renderRequests() {
   });
 }
 
+function renderLogs() {
+  const container = document.getElementById("approval-logs-list");
+
+  if (!container) return;
+
+  container.replaceChildren();
+
+  if (!logs.length) {
+    container.appendChild(
+      createElement(
+        "div",
+        "approval-empty",
+        "Nenhum registro administrativo encontrado."
+      )
+    );
+
+    return;
+  }
+
+  logs.forEach(log => {
+    const card = createElement("article", "approval-log-card");
+
+    const header = createElement("div", "approval-log-header");
+
+    header.append(
+      createElement("strong", "", actionName(log.acao)),
+      createElement(
+        "span",
+        "approval-log-date",
+        formatDate(log.criado_em)
+      )
+    );
+
+    card.appendChild(header);
+
+    addDetail(
+      card,
+      "Responsável",
+      log.ator_nome || log.ator_id || "Não identificado"
+    );
+
+    addDetail(
+      card,
+      "Usuário afetado",
+      log.alvo_nome || log.alvo_id || "Não identificado"
+    );
+
+    if (log.request_id) {
+      addDetail(card, "Solicitação", log.request_id);
+    }
+
+    const details = log.detalhes || {};
+
+    if (details.note) {
+      addDetail(card, "Observação", details.note);
+    }
+
+    if (log.antes !== null && log.antes !== undefined) {
+      addDetail(
+        card,
+        "Estado anterior",
+        typeof log.antes === "object"
+          ? JSON.stringify(log.antes)
+          : log.antes
+      );
+    }
+
+    if (log.depois !== null && log.depois !== undefined) {
+      addDetail(
+        card,
+        "Estado posterior",
+        typeof log.depois === "object"
+          ? JSON.stringify(log.depois)
+          : log.depois
+      );
+    }
+
+    container.appendChild(card);
+  });
+}
+
 async function loadProfile() {
   try {
     const response = await fetch("/api/account", {
@@ -345,6 +421,43 @@ async function loadProfile() {
   } catch (error) {
     console.error("Erro ao carregar perfil:", error);
     elements.profileName.textContent = "Fundador";
+  }
+}
+
+async function loadLogs() {
+  const container = document.getElementById("approval-logs-list");
+
+  if (!container) return;
+
+  try {
+    const response = await fetch(`${API}?view=logs`, {
+      credentials: "same-origin",
+      headers: {
+        Accept: "application/json"
+      }
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        data.erro || "Não foi possível carregar os logs."
+      );
+    }
+
+    logs = Array.isArray(data.logs) ? data.logs : [];
+    renderLogs();
+
+  } catch (error) {
+    console.error("Erro ao carregar logs:", error);
+
+    container.replaceChildren(
+      createElement(
+        "p",
+        "approval-empty",
+        error.message || "Erro ao carregar os logs."
+      )
+    );
   }
 }
 
@@ -398,6 +511,8 @@ async function loadApprovals() {
     updateCounters();
     renderRequests();
     showMessage("");
+
+    await loadLogs();
 
   } catch (error) {
     console.error("Erro ao carregar aprovações:", error);
