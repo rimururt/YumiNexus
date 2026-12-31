@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -48,7 +47,6 @@
     </section>
 
     <section class="approvals-summary" aria-label="Resumo das solicitações">
-
       <article class="approvals-summary-card">
         <span>Pendentes</span>
         <strong id="pending-count">—</strong>
@@ -63,17 +61,15 @@
         <span>Negadas</span>
         <strong id="rejected-count">—</strong>
       </article>
-
     </section>
 
     <section class="approvals-panel">
-
       <div class="approvals-panel-heading">
         <div>
           <h2>Solicitações recebidas</h2>
           <p>
-            Uma avaliação de qualquer um dos fundadores conclui
-            a solicitação.
+            Um dos fundadores pode aprovar ou negar uma solicitação,
+            inclusive quando foi o próprio autor.
           </p>
         </div>
 
@@ -111,7 +107,36 @@
           Consultando solicitações...
         </p>
       </div>
+    </section>
 
+    <section class="approvals-panel approvals-logs-panel">
+      <div class="approvals-panel-heading">
+        <div>
+          <h2>Histórico de atividades</h2>
+          <p>
+            Registro de solicitações criadas, aprovadas e negadas,
+            com responsáveis e usuários afetados.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="approvals-refresh"
+          id="refresh-logs"
+        >
+          Atualizar histórico
+        </button>
+      </div>
+
+      <div
+        class="approval-logs-list"
+        id="approval-logs-list"
+        aria-live="polite"
+      >
+        <p class="approvals-empty">
+          Carregando histórico...
+        </p>
+      </div>
     </section>
 
     <footer class="approvals-footer">
