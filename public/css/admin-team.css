@@ -28,6 +28,7 @@
 
 .team-header h1 {
   margin: 10px 0;
+  color: #f5f5fa;
   font-size: clamp(25px, 4vw, 34px);
 }
 
@@ -36,6 +37,36 @@
   color: #a6a4b5;
   font-size: 13px;
   line-height: 1.6;
+}
+
+.admin-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border: 1px solid #65528f;
+  border-radius: 9px;
+  background: #302448;
+  color: #e0d4ff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, transform .2s;
+}
+
+.admin-refresh:hover {
+  border-color: #9272ed;
+  background: #40305f;
+  transform: translateY(-1px);
+}
+
+.admin-refresh:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .team-notice {
@@ -60,6 +91,10 @@
 
 .team-section {
   margin-top: 38px;
+  padding: 24px;
+  border: 1px solid #292638;
+  border-radius: 15px;
+  background: #12111c;
 }
 
 .team-section-heading {
@@ -71,11 +106,19 @@
 
 .team-section-heading h2 {
   margin: 0 0 7px;
+  color: #f5f5fa;
   font-size: 21px;
 }
 
 .team-section-heading p {
   margin: 0;
+}
+
+.admin-stats-message {
+  margin: 18px 0;
+  color: #aaa5bd;
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 .team-list {
@@ -92,7 +135,7 @@
   padding: 19px;
   border: 1px solid #292638;
   border-radius: 13px;
-  background: #14131e;
+  background: #181624;
 }
 
 .team-member-info {
@@ -138,6 +181,7 @@
 
 .team-role:focus {
   border-color: #9272ed;
+  box-shadow: 0 0 0 3px #9272ed20;
 }
 
 .team-role:disabled {
@@ -155,9 +199,10 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  transition: .2s;
 }
 
-.team-save:hover {
+.team-save:hover:not(:disabled) {
   background: #40305f;
 }
 
@@ -182,6 +227,16 @@
   border-radius: 12px;
   color: #a6a4b5;
   text-align: center;
+  font-size: 12px;
+}
+
+.admin-footer {
+  margin-top: 35px;
+  padding: 20px;
+  border-top: 1px solid #292638;
+  color: #888598;
+  font-size: 12px;
+  text-align: center;
 }
 
 @media (max-width: 650px) {
@@ -194,6 +249,15 @@
   .team-section-heading {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .team-header .admin-refresh,
+  .team-section-heading .admin-refresh {
+    width: 100%;
+  }
+
+  .team-section {
+    padding: 17px;
   }
 
   .team-member {
@@ -209,5 +273,9 @@
   .team-role {
     flex: 1;
     min-width: 0;
+  }
+
+  .team-save {
+    flex: 1;
   }
 }
