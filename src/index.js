@@ -8,6 +8,7 @@ import { handleAdminStats } from "./admin-stats.js";
 import { handleAdminUsers } from "./admin-users.js";
 import { handleAdminTeam } from "./admin-team.js";
 import { handleAdminApprovals } from "./admin-approvals.js";
+import { handleAdminRoles } from "./admin-roles.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -261,6 +262,11 @@ export default {
         cargo_nome: access.label,
         permissoes: access.permissions
       });
+    }
+
+    // GERENCIAMENTO DE CARGOS E PERMISSÕES
+    if (url.pathname === "/api/admin/roles") {
+      return handleAdminRoles(request, env);
     }
 
     // SOLICITAÇÕES E APROVAÇÕES DOS FUNDADORES
