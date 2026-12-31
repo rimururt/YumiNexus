@@ -1,198 +1,184 @@
 
-const loading = document.getElementById("admin-loading");
-const dashboard = document.getElementById("admin-dashboard");
+const loading = document.getElementById("team-loading");
+const page = document.getElementById("team-page");
+const list = document.getElementById("team-list");
+const message = document.getElementById("team-message");
+const refreshButton = document.getElementById("refresh-team");
 
-let paginaUsuarios = 1;
-let totalPaginasUsuarios = 1;
-let buscaUsuarios = "";
-let temporizadorBusca = null;
-let permissoesAdmin = [];
+const searchInput = document.getElementById("team-user-search");
+const searchButton = document.getElementById("search-team-users");
+const searchMessage = document.getElementById("team-search-message");
+const searchResults = document.getElementById("team-search-results");
+const teamSection = document.getElementById("team-members-section");
+const searchSection = searchInput?.closest(".team-section");
+
+let currentUserId = null;
+let currentRole = null;
 
 const CARGOS = {
   founder: "Fundador",
   admin: "Administrador",
   moderator: "Moderador",
-  support: "Suporte",
-  user: "Usuário"
+  support: "Suporte"
 };
 
-function temPermissao(permissao) {
-  return permissoesAdmin.includes(permissao);
+function criarElemento(tag, classe, texto) {
+  const element = document.createElement(tag);
+
+  if (classe) element.className = classe;
+  if (texto !== undefined) element.textContent = texto;
+
+  return element;
 }
 
-function mostrarErro(mensagem) {
+function mostrarErro(texto) {
   loading.hidden = false;
-  loading.textContent = mensagem;
+  loading.textContent = texto;
+  page.hidden = true;
 }
 
-function ocultarElemento(elemento) {
-  if (elemento) elemento.hidden = true;
+function ehFundador() {
+  return currentRole === "founder";
 }
 
-function configurarInterface() {
-  const usuariosSection = document.getElementById("admin-users");
+function ehAdministrador() {
+  return currentRole === "admin";
+}
 
-  const statsSection = document
-    .getElementById("refresh-stats")
-    ?.closest(".admin-section");
+function podeSolicitarAlteracao() {
+  return ehFundador() || ehAdministrador();
+}
 
-  const permissionsLinks = document.querySelectorAll(
-    'a[href="/admin-permissions.html"]'
+function criarSeletorCargo(membro) {
+  const select = criarElemento("select", "team-role");
+  select.setAttribute("aria-label", "Cargo de " + membro.nome);
+
+  const cargosPermitidos = ehFundador()
+    ? ["admin", "moderator", "support"]
+    : ["moderator", "support"];
+
+  for (const valor of cargosPermitidos) {
+    const option = document.createElement("option");
+    option.value = valor;
+    option.textContent = CARGOS[valor];
+    select.appendChild(option);
+  }
+
+  select.value = cargosPermitidos.includes(membro.cargo)
+    ? membro.cargo
+    : cargosPermitidos[0];
+
+  return select;
+}
+
+function renderizarMembro(membro) {
+  const item = criarElemento("article", "team-member");
+  const info = criarElemento("div", "team-member-info");
+
+  info.appendChild(
+    criarElemento(
+      "strong",
+      "team-member-name",
+      membro.nome || "Membro sem nome"
+    )
   );
 
-  const teamLinks = document.querySelectorAll(
-    "#team-nav-link, #team-option"
+  info.appendChild(
+    criarElemento(
+      "span",
+      "team-member-username",
+      membro.username ? "@" + membro.username : "Sem username"
+    )
   );
 
-  if (!temPermissao("users.view")) {
-    ocultarElemento(usuariosSection);
+  info.appendChild(
+    criarElemento(
+      "span",
+      "team-member-email",
+      membro.email || "E-mail não informado"
+    )
+  );
 
-    document
-      .querySelectorAll('a[href="#admin-users"]')
-      .forEach(ocultarElemento);
-  }
+  info.appendChild(
+    criarElemento(
+      "span",
+      "team-member-role",
+      "Cargo atual: " + (CARGOS[membro.cargo] || membro.cargo)
+    )
+  );
 
-  if (!temPermissao("stats.view")) {
-    ocultarElemento(statsSection);
-  }
+  const controls = criarElemento("div", "team-member-controls");
 
-  if (!temPermissao("permissions.manage")) {
-    permissionsLinks.forEach(ocultarElemento);
-  }
+  const protegido =
+    membro.cargo === "founder" ||
+    membro.id === currentUserId;
 
-  // Todos os cargos administrativos podem visualizar o link da equipe.
-  if (
-    temPermissao("team.view") ||
-    temPermissao("team.manage")
-  ) {
-    teamLinks.forEach(elemento => {
-      elemento.hidden = false;
-    });
+  if (!podeSolicitarAlteracao()) {
+    controls.hidden = true;
+  } else if (protegido) {
+    controls.appendChild(
+      criarElemento(
+        "span",
+        "team-protected",
+        membro.cargo === "founder"
+          ? "Fundador protegido"
+          : "Sua própria conta"
+      )
+    );
   } else {
-    teamLinks.forEach(ocultarElemento);
-  }
+    const select = criarSeletorCargo(membro);
 
-  const roleElement = document.getElementById("account-role");
-  const userRoleElement = document.querySelector(
-    ".admin-user-details span"
-  );
+    const saveButton = criarElemento(
+      "button",
+      "team-save",
+      "Solicitar alteração"
+    );
 
-  if (roleElement) {
-    roleElement.textContent = window.adminCargoNome;
-  }
+    saveButton.type = "button";
+    saveButton.disabled = select.value === membro.cargo;
 
-  if (userRoleElement) {
-    userRoleElement.textContent = window.adminCargoNome;
-  }
-
-  const quickPermissions = document.querySelector(
-    '.admin-option[href="/admin-permissions.html"]'
-  );
-
-  if (quickPermissions && !temPermissao("permissions.manage")) {
-    ocultarElemento(quickPermissions);
-  }
-
-  const quickUsers = document.querySelector(
-    '.admin-option[href="#admin-users"]'
-  );
-
-  if (quickUsers && !temPermissao("users.view")) {
-    ocultarElemento(quickUsers);
-  }
-}
-
-function mostrarAvatar(dataUrl) {
-  const image = document.getElementById("admin-avatar-image");
-  const placeholder = document.getElementById("admin-avatar-placeholder");
-
-  if (!image || !placeholder) return;
-
-  if (dataUrl) {
-    image.src = dataUrl;
-    image.hidden = false;
-    placeholder.hidden = true;
-
-    image.onerror = () => {
-      image.hidden = true;
-      placeholder.hidden = false;
-    };
-  } else {
-    image.removeAttribute("src");
-    image.hidden = true;
-    placeholder.hidden = false;
-  }
-}
-
-async function carregarAvatar() {
-  try {
-    const response = await fetch("/api/account/avatar", {
-      credentials: "same-origin",
-      cache: "no-store"
+    select.addEventListener("change", () => {
+      saveButton.disabled = select.value === membro.cargo;
+      saveButton.textContent = "Solicitar alteração";
     });
 
-    if (!response.ok) return;
-
-    const data = await response.json();
-
-    if (data.sucesso) {
-      mostrarAvatar(data.avatar || null);
-    }
-  } catch (error) {
-    console.error("Erro ao carregar avatar:", error);
-  }
-}
-
-async function carregarStatus() {
-  const statusElement = document.getElementById("system-status");
-  const versionElement = document.getElementById("system-version");
-
-  try {
-    const response = await fetch("/api/status", {
-      cache: "no-store"
+    saveButton.addEventListener("click", () => {
+      solicitarAlteracao(membro, select, saveButton);
     });
 
-    const data = await response.json();
+    controls.append(select, saveButton);
+  }
 
-    if (!response.ok || !data.sucesso) {
-      throw new Error("Falha ao consultar sistema.");
-    }
+  item.append(info, controls);
+  return item;
+}
 
-    statusElement.textContent =
-      data.status === "online" ? "Online" : "Indisponível";
+function renderizarEquipe(equipe) {
+  list.replaceChildren();
 
-    versionElement.textContent =
-      "Yumi Nexus · versão " + (data.versao || "indefinida");
+  if (!Array.isArray(equipe) || equipe.length === 0) {
+    list.appendChild(
+      criarElemento(
+        "p",
+        "team-empty",
+        "Nenhum membro administrativo encontrado."
+      )
+    );
+    return;
+  }
 
-  } catch {
-    statusElement.textContent = "Não verificado";
-    versionElement.textContent = "Falha ao consultar o servidor.";
+  for (const membro of equipe) {
+    list.appendChild(renderizarMembro(membro));
   }
 }
 
-function formatarNumero(valor) {
-  return Number(valor || 0).toLocaleString("pt-BR");
-}
-
-async function carregarEstatisticas() {
-  const message = document.getElementById("stats-message");
-  const button = document.getElementById("refresh-stats");
-
-  if (!temPermissao("stats.view")) return;
-
-  const campos = {
-    usuarios: document.getElementById("stat-users"),
-    ativos: document.getElementById("stat-active-users"),
-    modulos: document.getElementById("stat-modules"),
-    sessoes: document.getElementById("stat-sessions")
-  };
-
-  button.disabled = true;
-  button.textContent = "Atualizando...";
-  message.textContent = "Consultando banco de dados...";
+async function carregarEquipe() {
+  refreshButton.disabled = true;
+  refreshButton.textContent = "Carregando...";
+  message.textContent = "Consultando membros da equipe...";
 
   try {
-    const response = await fetch("/api/admin/stats", {
+    const response = await fetch("/api/admin/team", {
       method: "GET",
       credentials: "same-origin",
       cache: "no-store"
@@ -200,234 +186,177 @@ async function carregarEstatisticas() {
 
     const data = await response.json();
 
-    if (!response.ok || !data.sucesso || !data.estatisticas) {
+    if (!response.ok || !data.sucesso) {
       throw new Error(
-        data.erro || "Não foi possível carregar as estatísticas."
+        data.erro || "Não foi possível carregar a equipe."
       );
     }
 
-    const stats = data.estatisticas;
-
-    campos.usuarios.textContent = formatarNumero(stats.usuarios);
-    campos.ativos.textContent = formatarNumero(stats.usuarios_ativos);
-    campos.modulos.textContent = formatarNumero(stats.modulos_ativos);
-    campos.sessoes.textContent = formatarNumero(stats.sessoes_ativas);
-
-    if (data.atualizado_em) {
-      const date = new Date(data.atualizado_em * 1000);
-
-      message.textContent =
-        "Última atualização: " + date.toLocaleString("pt-BR");
-    } else {
-      message.textContent = "Estatísticas atualizadas.";
-    }
-
-  } catch (error) {
-    console.error("Erro ao carregar estatísticas:", error);
-
-    Object.values(campos).forEach(element => {
-      element.textContent = "—";
-    });
+    renderizarEquipe(data.equipe);
 
     message.textContent =
-      error.message || "Falha ao consultar estatísticas.";
+      (data.equipe || []).length +
+      " membro(s) administrativo(s).";
+
+  } catch (error) {
+    console.error("Erro ao carregar equipe:", error);
+
+    list.replaceChildren(
+      criarElemento("p", "team-empty", error.message)
+    );
+
+    message.textContent = "Falha ao consultar a equipe.";
 
   } finally {
-    button.disabled = false;
-    button.textContent = "Atualizar";
+    refreshButton.disabled = false;
+    refreshButton.textContent = "Atualizar equipe";
   }
 }
 
-function criarTexto(tag, classe, valor) {
-  const elemento = document.createElement(tag);
-  elemento.className = classe;
-  elemento.textContent = valor || "";
-  return elemento;
-}
+async function pesquisarUsuarios() {
+  if (!ehAdministrador() || !searchInput) return;
 
-function formatarData(valor) {
-  if (!valor) return "Data não informada";
+  const busca = searchInput.value.trim();
 
-  let data;
-
-  if (
-    typeof valor === "number" ||
-    /^\d+$/.test(String(valor))
-  ) {
-    let timestamp = Number(valor);
-
-    if (timestamp < 100000000000) {
-      timestamp *= 1000;
-    }
-
-    data = new Date(timestamp);
-  } else {
-    data = new Date(valor);
-  }
-
-  if (Number.isNaN(data.getTime())) {
-    return "Data não informada";
-  }
-
-  return data.toLocaleString("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short"
-  });
-}
-
-function renderizarUsuarios(usuarios) {
-  const lista = document.getElementById("admin-users-list");
-  lista.replaceChildren();
-
-  if (!Array.isArray(usuarios) || usuarios.length === 0) {
-    lista.appendChild(
-      criarTexto("p", "admin-empty", "Nenhum usuário encontrado.")
-    );
+  if (busca.length < 2) {
+    searchMessage.textContent =
+      "Digite pelo menos 2 caracteres para pesquisar.";
     return;
   }
 
-  for (const usuario of usuarios) {
-    const item = document.createElement("article");
-    item.className = "admin-user-item";
-
-    const main = document.createElement("div");
-    main.className = "admin-user-main";
-
-    main.appendChild(
-      criarTexto(
-        "strong",
-        "admin-user-name",
-        usuario.nome || "Usuário sem nome"
-      )
-    );
-
-    main.appendChild(
-      criarTexto(
-        "span",
-        "admin-user-username",
-        usuario.username ? "@" + usuario.username : "Sem username"
-      )
-    );
-
-    main.appendChild(
-      criarTexto(
-        "span",
-        "admin-user-email",
-        usuario.email || "E-mail não informado"
-      )
-    );
-
-    main.appendChild(
-      criarTexto(
-        "span",
-        "admin-user-date",
-        "Cadastro: " + formatarData(usuario.criado_em)
-      )
-    );
-
-    const meta = document.createElement("div");
-    meta.className = "admin-user-meta";
-
-    const cargo = String(usuario.cargo || "user").toLowerCase();
-
-    meta.appendChild(
-      criarTexto(
-        "span",
-        "admin-user-badge role-" + cargo,
-        CARGOS[cargo] || "Usuário"
-      )
-    );
-
-    const ativo =
-      String(usuario.status || "").toLowerCase() === "active";
-
-    meta.appendChild(
-      criarTexto(
-        "span",
-        "admin-user-badge " + (ativo ? "active" : "inactive"),
-        ativo ? "Ativo" : (usuario.status || "Status desconhecido")
-      )
-    );
-
-    item.append(main, meta);
-    lista.appendChild(item);
-  }
-}
-
-async function carregarUsuarios() {
-  if (!temPermissao("users.view")) return;
-
-  const message = document.getElementById("users-message");
-  const button = document.getElementById("refresh-users");
-  const previous = document.getElementById("users-prev");
-  const next = document.getElementById("users-next");
-  const pageInfo = document.getElementById("users-page-info");
-
-  button.disabled = true;
-  button.textContent = "Carregando...";
-  message.textContent = "Consultando usuários...";
+  searchButton.disabled = true;
+  searchButton.textContent = "Pesquisando...";
+  searchMessage.textContent = "Buscando usuários...";
+  searchResults.replaceChildren();
 
   try {
-    const params = new URLSearchParams({
-      q: buscaUsuarios,
-      page: String(paginaUsuarios),
-      limit: "20"
-    });
-
-    const response = await fetch(
-      "/api/admin/users?" + params.toString(),
-      {
-        method: "GET",
-        credentials: "same-origin",
-        cache: "no-store"
-      }
+    const url = new URL(
+      "/api/admin/users",
+      window.location.origin
     );
+
+    url.searchParams.set("q", busca);
+    url.searchParams.set("limit", "50");
+    url.searchParams.set("page", "1");
+
+    const response = await fetch(url, {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store"
+    });
 
     const data = await response.json();
 
     if (!response.ok || !data.sucesso) {
       throw new Error(
-        data.erro || "Não foi possível carregar os usuários."
+        data.erro || "Não foi possível pesquisar usuários."
       );
     }
 
-    renderizarUsuarios(data.usuarios);
+    const usuarios = Array.isArray(data.usuarios)
+      ? data.usuarios
+      : [];
 
-    const paginacao = data.paginacao || {};
+    if (usuarios.length === 0) {
+      searchMessage.textContent = "Nenhum usuário encontrado.";
+      return;
+    }
 
-    totalPaginasUsuarios = Math.max(
-      1,
-      Number(paginacao.total_paginas) || 1
-    );
+    searchMessage.textContent =
+      usuarios.length + " usuário(s) encontrado(s).";
 
-    paginaUsuarios = Number(paginacao.pagina) || 1;
-
-    pageInfo.textContent =
-      "Página " + paginaUsuarios + " de " + totalPaginasUsuarios;
-
-    previous.disabled = paginaUsuarios <= 1;
-    next.disabled = paginaUsuarios >= totalPaginasUsuarios;
-
-    message.textContent =
-      formatarNumero(paginacao.total) + " usuário(s) encontrado(s).";
+    for (const usuario of usuarios) {
+      searchResults.appendChild(renderizarMembro(usuario));
+    }
 
   } catch (error) {
-    console.error("Erro ao carregar usuários:", error);
-
-    document.getElementById("admin-users-list").replaceChildren(
-      criarTexto("p", "admin-empty", error.message)
-    );
-
-    message.textContent = "Falha ao consultar usuários.";
+    console.error("Erro ao pesquisar usuários:", error);
+    searchMessage.textContent = error.message;
 
   } finally {
-    button.disabled = false;
-    button.textContent = "Atualizar lista";
+    searchButton.disabled = false;
+    searchButton.textContent = "Pesquisar";
   }
 }
 
-async function iniciarPainel() {
+async function solicitarAlteracao(membro, select, button) {
+  if (!podeSolicitarAlteracao()) return;
+
+  const novoCargo = select.value;
+
+  const cargosPermitidos = ehFundador()
+    ? ["admin", "moderator", "support"]
+    : ["moderator", "support"];
+
+  if (!cargosPermitidos.includes(novoCargo)) {
+    searchMessage.textContent = "Cargo selecionado inválido.";
+    return;
+  }
+
+  if (
+    membro.id === currentUserId ||
+    membro.cargo === "founder"
+  ) {
+    searchMessage.textContent =
+      "Não é permitido alterar este membro.";
+    return;
+  }
+
+  if (novoCargo === membro.cargo) {
+    searchMessage.textContent =
+      "O usuário já possui esse cargo.";
+    return;
+  }
+
+  button.disabled = true;
+  select.disabled = true;
+  button.textContent = "Enviando...";
+
   try {
+    const response = await fetch("/api/admin/approvals", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({
+        tipo: "role_change",
+        user_id: membro.id,
+        role: novoCargo
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.sucesso) {
+      throw new Error(
+        data.erro || "Não foi possível enviar a solicitação."
+      );
+    }
+
+    searchMessage.textContent =
+      "Solicitação enviada para aprovação dos Fundadores.";
+
+    button.textContent = "Aguardando aprovação";
+    select.value = membro.cargo;
+
+  } catch (error) {
+    console.error("Erro ao solicitar alteração:", error);
+
+    searchMessage.textContent = error.message;
+    select.disabled = false;
+    button.disabled = false;
+    button.textContent = "Solicitar alteração";
+  }
+}
+
+async function iniciarPagina() {
+  try {
+    if (!loading || !page || !list || !message) {
+      throw new Error("A estrutura da página da equipe está incompleta.");
+    }
+
     const authResponse = await fetch("/api/auth/me", {
       credentials: "same-origin",
       cache: "no-store"
@@ -435,102 +364,82 @@ async function iniciarPainel() {
 
     const authData = await authResponse.json();
 
-    if (!authResponse.ok || !authData.sucesso || !authData.usuario) {
+    if (
+      !authResponse.ok ||
+      !authData.sucesso ||
+      !authData.usuario
+    ) {
       window.location.replace("/login.html");
       return;
     }
 
-    const usuario = authData.usuario;
+    currentUserId = authData.usuario.id;
 
-    const accessResponse = await fetch("/api/admin/access", {
-      credentials: "same-origin",
-      cache: "no-store"
-    });
+    // A API de autenticação retorna o cargo em "cargo".
+    currentRole = authData.usuario.cargo;
 
-    const accessData = await accessResponse.json();
+    const cargosPermitidos = [
+      "founder",
+      "admin",
+      "moderator",
+      "support"
+    ];
 
-    if (!accessResponse.ok || !accessData.sucesso) {
-      window.location.replace("/dashboard.html");
+    if (!cargosPermitidos.includes(currentRole)) {
+      mostrarErro(
+        "Seu cargo não permite acessar o gerenciamento da equipe."
+      );
       return;
     }
 
-    permissoesAdmin = Array.isArray(accessData.permissoes)
-      ? accessData.permissoes
-      : [];
-
-    window.adminCargoNome =
-      accessData.cargo_nome || "Equipe administrativa";
-
-    document.getElementById("admin-user-name").textContent =
-      usuario.nome || usuario.username || "Equipe";
-
-    document.getElementById("admin-avatar-placeholder").textContent =
-      (usuario.nome || usuario.username || "YN")
-        .trim()
-        .slice(0, 2)
-        .toUpperCase();
-
-    configurarInterface();
-
     loading.hidden = true;
-    dashboard.hidden = false;
+    page.hidden = false;
 
-    const tarefas = [
-      carregarAvatar(),
-      carregarStatus()
-    ];
+    if (ehAdministrador()) {
+      teamSection.hidden = true;
+      searchSection.hidden = false;
 
-    if (temPermissao("stats.view")) {
-      tarefas.push(carregarEstatisticas());
+      searchMessage.textContent =
+        "Pesquise usuários e solicite cargos de Moderador ou Suporte.";
+
+      return;
     }
 
-    if (temPermissao("users.view")) {
-      tarefas.push(carregarUsuarios());
+    if (ehFundador()) {
+      searchSection.hidden = false;
+      teamSection.hidden = false;
+      await carregarEquipe();
+      return;
     }
 
-    await Promise.all(tarefas);
+    // Moderadores e Suporte apenas visualizam a equipe.
+    searchSection.hidden = true;
+    teamSection.hidden = false;
+
+    message.textContent =
+      "Você tem permissão para visualizar os membros da equipe.";
+
+    await carregarEquipe();
 
   } catch (error) {
-    console.error("Erro ao iniciar painel:", error);
+    console.error("Erro ao iniciar gerenciamento:", error);
 
     mostrarErro(
+      error.message ||
       "Não foi possível verificar seu acesso. Atualize a página."
     );
   }
 }
 
-document.getElementById("refresh-stats").addEventListener(
-  "click",
-  carregarEstatisticas
-);
+refreshButton.addEventListener("click", carregarEquipe);
 
-document.getElementById("refresh-users").addEventListener(
-  "click",
-  carregarUsuarios
-);
+searchButton.addEventListener("click", pesquisarUsuarios);
 
-document.getElementById("users-prev").addEventListener("click", () => {
-  if (paginaUsuarios > 1) {
-    paginaUsuarios--;
-    carregarUsuarios();
+searchInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    pesquisarUsuarios();
   }
 });
 
-document.getElementById("users-next").addEventListener("click", () => {
-  if (paginaUsuarios < totalPaginasUsuarios) {
-    paginaUsuarios++;
-    carregarUsuarios();
-  }
-});
-
-document.getElementById("user-search").addEventListener("input", event => {
-  clearTimeout(temporizadorBusca);
-
-  temporizadorBusca = setTimeout(() => {
-    buscaUsuarios = event.target.value.trim();
-    paginaUsuarios = 1;
-    carregarUsuarios();
-  }, 350);
-});
-
-iniciarPainel();
+iniciarPagina();
