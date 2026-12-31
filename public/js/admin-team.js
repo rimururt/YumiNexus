@@ -24,10 +24,8 @@ const CARGOS = {
 
 function criarElemento(tag, classe, texto) {
   const element = document.createElement(tag);
-
   if (classe) element.className = classe;
   if (texto !== undefined) element.textContent = texto;
-
   return element;
 }
 
@@ -51,7 +49,11 @@ function podeSolicitarAlteracao() {
 
 function criarSeletorCargo(membro) {
   const select = criarElemento("select", "team-role");
-  select.setAttribute("aria-label", "Cargo de " + membro.nome);
+
+  select.setAttribute(
+    "aria-label",
+    "Cargo de " + (membro.nome || membro.username || "usuário")
+  );
 
   const cargosPermitidos = ehFundador()
     ? ["admin", "moderator", "support"]
@@ -103,7 +105,7 @@ function renderizarMembro(membro) {
     criarElemento(
       "span",
       "team-member-role",
-      "Cargo atual: " + (CARGOS[membro.cargo] || membro.cargo)
+      "Cargo atual: " + (CARGOS[membro.cargo] || membro.cargo || "Usuário")
     )
   );
 
@@ -111,6 +113,7 @@ function renderizarMembro(membro) {
 
   const protegido =
     membro.cargo === "founder" ||
+    membro.protegido === true ||
     membro.id === currentUserId;
 
   if (!podeSolicitarAlteracao()) {
@@ -295,7 +298,8 @@ async function solicitarAlteracao(membro, select, button) {
 
   if (
     membro.id === currentUserId ||
-    membro.cargo === "founder"
+    membro.cargo === "founder" ||
+    membro.protegido === true
   ) {
     searchMessage.textContent =
       "Não é permitido alterar este membro.";
@@ -353,8 +357,16 @@ async function solicitarAlteracao(membro, select, button) {
 
 async function iniciarPagina() {
   try {
-    if (!loading || !page || !list || !message) {
-      throw new Error("A estrutura da página da equipe está incompleta.");
+    if (
+      !loading ||
+      !page ||
+      !list ||
+      !message ||
+      !refreshButton
+    ) {
+      throw new Error(
+        "A estrutura da página da equipe está incompleta."
+      );
     }
 
     const authResponse = await fetch("/api/auth/me", {
@@ -375,8 +387,8 @@ async function iniciarPagina() {
 
     currentUserId = authData.usuario.id;
 
-    // A API de autenticação retorna o cargo em "cargo".
-    currentRole = authData.usuario.cargo;
+    // security.js fornece o cargo pelo campo "role".
+    currentRole = authData.usuario.role;
 
     const cargosPermitidos = [
       "founder",
@@ -408,11 +420,12 @@ async function iniciarPagina() {
     if (ehFundador()) {
       searchSection.hidden = false;
       teamSection.hidden = false;
+
       await carregarEquipe();
       return;
     }
 
-    // Moderadores e Suporte apenas visualizam a equipe.
+    // Moderadores e Suporte podem somente visualizar a equipe.
     searchSection.hidden = true;
     teamSection.hidden = false;
 
