@@ -29,7 +29,6 @@ function isFounder(user) {
 
 function sameOrigin(request) {
   const origin = request.headers.get("Origin");
-
   if (!origin) return false;
 
   try {
@@ -349,6 +348,59 @@ async function listarSolicitacoes(env) {
   });
 }
 
+async function listarLogs(env) {
+  const result = await env.DB.prepare(`
+    SELECT
+      logs.id,
+      logs.request_id,
+      logs.action,
+      logs.actor_id,
+      logs.target_user_id,
+      logs.before_json,
+      logs.after_json,
+      logs.details_json,
+      logs.created_at,
+      actor.display_name AS actor_name,
+      target.display_name AS target_name
+    FROM admin_audit_logs AS logs
+    LEFT JOIN users AS actor
+      ON actor.id = logs.actor_id
+    LEFT JOIN users AS target
+      ON target.id = logs.target_user_id
+    ORDER BY logs.created_at DESC
+    LIMIT 300
+  `).all();
+
+  return json({
+    sucesso: true,
+    logs: result.results.map(item => {
+      function parse(value) {
+        if (!value) return null;
+
+        try {
+          return JSON.parse(value);
+        } catch {
+          return value;
+        }
+      }
+
+      return {
+        id: item.id,
+        request_id: item.request_id,
+        acao: item.action,
+        ator_id: item.actor_id,
+        ator_nome: item.actor_name,
+        alvo_id: item.target_user_id,
+        alvo_nome: item.target_name,
+        antes: parse(item.before_json),
+        depois: parse(item.after_json),
+        detalhes: parse(item.details_json),
+        criado_em: item.created_at
+      };
+    })
+  });
+}
+
 async function avaliarSolicitacao(request, env, founder) {
   if (!sameOrigin(request)) {
     return json({
@@ -401,13 +453,6 @@ async function avaliarSolicitacao(request, env, founder) {
       }, 409);
     }
 
-    if (approval.requested_by === founder.id) {
-      return json({
-        sucesso: false,
-        erro: "Você não pode avaliar sua própria solicitação."
-      }, 403);
-    }
-
     let payload;
 
     try {
@@ -420,7 +465,6 @@ async function avaliarSolicitacao(request, env, founder) {
     }
 
     const now = Math.floor(Date.now() / 1000);
-
     let claim;
 
     if (decision === "approved" && approval.request_type === "role_change") {
@@ -659,6 +703,12 @@ export async function handleAdminApprovals(request, env) {
     }
 
     if (request.method === "GET") {
+      const url = new URL(request.url);
+
+      if (url.searchParams.get("view") === "logs") {
+        return await listarLogs(env);
+      }
+
       return await listarSolicitacoes(env);
     }
 
