@@ -88,6 +88,10 @@ function getRequestTitle(request) {
     return "Alteração de cargo";
   }
 
+  if (request.tipo === "team_removal") {
+    return "Remoção de membro da equipe";
+  }
+
   if (request.tipo === "module_access") {
     return "Alteração de acesso a módulo";
   }
@@ -156,6 +160,32 @@ function renderRequest(request) {
     addDetail(card, "Usuário afetado", getUserName(request, payload));
     addDetail(card, "Cargo atual", roleName(payload.cargo_anterior));
     addDetail(card, "Cargo solicitado", roleName(payload.novo_cargo));
+  }
+
+  if (request.tipo === "team_removal") {
+    addDetail(
+      card,
+      "Membro que será removido",
+      getUserName(request, payload)
+    );
+
+    addDetail(
+      card,
+      "Cargo atual",
+      roleName(payload.cargo_anterior)
+    );
+
+    addDetail(
+      card,
+      "Cargo após aprovação",
+      "Usuário"
+    );
+
+    addDetail(
+      card,
+      "Efeito",
+      "O acesso administrativo será removido. A conta pessoal será mantida."
+    );
   }
 
   if (request.tipo === "module_access") {
@@ -347,6 +377,10 @@ function renderLogs() {
     }
 
     const details = log.detalhes || {};
+
+    if (details.request_type === "team_removal") {
+      addDetail(card, "Tipo", "Remoção da equipe administrativa");
+    }
 
     if (details.note) {
       addDetail(card, "Observação", details.note);
@@ -603,6 +637,12 @@ async function reviewRequest(
 async function initialize() {
   elements.refresh.addEventListener("click", loadApprovals);
   elements.filter.addEventListener("change", renderRequests);
+
+  const refreshLogs = document.getElementById("refresh-logs");
+
+  if (refreshLogs) {
+    refreshLogs.addEventListener("click", loadLogs);
+  }
 
   await loadProfile();
   await loadApprovals();
