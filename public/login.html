@@ -5,45 +5,89 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090b16">
+  <meta name="description" content="Entre na sua conta Yumi Nexus.">
+
   <title>Entrar | Yumi Nexus</title>
 
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/auth.css">
 </head>
+
 <body>
   <main class="auth-page">
+
     <section class="auth-card">
-      <div class="auth-logo">YUMINEXUS</div>
+
+      <a class="auth-logo" href="/" aria-label="Yumi Nexus - Início">
+        YUMI<span>NEXUS</span>
+      </a>
+
+      <span class="auth-eyebrow">SUA EXPERIÊNCIA COMEÇA AQUI</span>
+
       <h1>Bem-vindo de volta</h1>
-      <p class="auth-subtitle">Entre na sua conta para continuar.</p>
+
+      <p class="auth-subtitle">
+        Entre na sua conta para continuar no Yumi Nexus.
+      </p>
 
       <form class="auth-form" id="loginForm">
-        <label>
+
+        <label for="identificador">
           E-mail ou nome de usuário
-          <input type="text" id="identificador"
+
+          <input
+            type="text"
+            id="identificador"
             placeholder="seu@email.com ou seu_usuario"
-            maxlength="254" autocomplete="username"
-            autocapitalize="none" required>
+            maxlength="254"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+          >
         </label>
 
-        <label>
+        <label for="senha">
           Senha
-          <input type="password" id="senha"
-            placeholder="Sua senha" maxlength="128"
-            autocomplete="current-password" required>
+
+          <input
+            type="password"
+            id="senha"
+            placeholder="Sua senha"
+            maxlength="128"
+            autocomplete="current-password"
+            required
+          >
         </label>
 
-        <button type="submit" id="loginButton">Entrar</button>
-        <p class="auth-message" id="message" role="status"></p>
+        <button type="submit" id="loginButton">
+          Entrar
+        </button>
+
+        <p
+          class="auth-message"
+          id="message"
+          role="status"
+          aria-live="polite"
+        ></p>
+
       </form>
 
       <div class="auth-links">
-        Ainda não tem conta?
-        <a href="/register.html">Criar conta</a>
-        <br><br>
+        <p>
+          Ainda não tem conta?
+          <a href="/register.html">Criar conta</a>
+        </p>
+
         <a href="/">Voltar ao início</a>
       </div>
+
+      <footer class="auth-footer">
+        Yumi Nexus · Yumi Studio
+      </footer>
+
     </section>
+
   </main>
 
   <script src="/js/login.js" defer></script>
