@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -10,29 +11,18 @@
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/account.css">
+
+  <script src="/js/sidebar.js" defer></script>
+  <script src="/js/account.js" defer></script>
 </head>
 
 <body>
-
-  <div class="sidebar-overlay" id="sidebar-overlay"></div>
-
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-brand">
-      <div>YUMI<span>NEXUS</span></div>
-      <button class="menu-close" id="menu-close" aria-label="Fechar menu">×</button>
-    </div>
-
-    <span class="sidebar-label">PRINCIPAL</span>
-
-    <a href="/">⌂ Início</a>
-    <a href="/dashboard.html">▦ Dashboard</a>
-    <a href="/account.html" class="active">⚙ Minha conta</a>
-  </aside>
 
   <header class="topbar">
     <button
       class="menu-toggle"
       id="menu-toggle"
+      type="button"
       aria-label="Abrir menu"
       aria-expanded="false"
     >☰</button>
@@ -208,39 +198,5 @@
 
   </main>
 
-  <script>
-    const menuToggle = document.getElementById("menu-toggle");
-    const menuClose = document.getElementById("menu-close");
-    const overlay = document.getElementById("sidebar-overlay");
-
-    function abrirMenu() {
-      document.body.classList.add("menu-open");
-      menuToggle.setAttribute("aria-expanded", "true");
-    }
-
-    function fecharMenu() {
-      document.body.classList.remove("menu-open");
-      menuToggle.setAttribute("aria-expanded", "false");
-    }
-
-    menuToggle.addEventListener("click", () => {
-      document.body.classList.contains("menu-open")
-        ? fecharMenu()
-        : abrirMenu();
-    });
-
-    menuClose.addEventListener("click", fecharMenu);
-    overlay.addEventListener("click", fecharMenu);
-
-    document.querySelectorAll(".sidebar a").forEach(link => {
-      link.addEventListener("click", fecharMenu);
-    });
-
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape") fecharMenu();
-    });
-  </script>
-
-  <script src="/js/account.js"></script>
 </body>
 </html>
