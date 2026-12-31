@@ -23,7 +23,7 @@
       <div>
         <span class="team-eyebrow">YUMI NEXUS · ADMINISTRAÇÃO</span>
         <h1>Gerenciamento da equipe</h1>
-        <p>Consulte os membros e gerencie os cargos administrativos.</p>
+        <p>Consulte usuários e solicite alterações de cargos administrativos.</p>
       </div>
 
       <a class="admin-refresh" href="/admin.html">
@@ -32,21 +32,72 @@
     </header>
 
     <section class="team-notice">
-      <strong>Área exclusiva dos Fundadores</strong>
+      <strong>Central de gerenciamento da equipe</strong>
       <p>
-        Os cargos dos Fundadores são protegidos. Não é possível
-        promover outros membros a Fundador por esta página.
+        As alterações de cargos precisam ser aprovadas por um dos Fundadores.
+        Os cargos dos Fundadores permanecem protegidos.
       </p>
     </section>
 
     <section class="team-section">
       <div class="team-section-heading">
         <div>
+          <h2>Pesquisar usuários</h2>
+          <p>
+            Encontre uma conta pelo nome, username ou e-mail.
+          </p>
+        </div>
+      </div>
+
+      <div class="team-search">
+        <label for="team-user-search">Nome, username ou e-mail</label>
+
+        <div class="team-search-controls">
+          <input
+            type="search"
+            id="team-user-search"
+            placeholder="Digite para pesquisar..."
+            maxlength="80"
+            autocomplete="off"
+          >
+
+          <button
+            type="button"
+            class="admin-refresh"
+            id="search-team-users"
+          >
+            Pesquisar
+          </button>
+        </div>
+      </div>
+
+      <p
+        class="admin-stats-message"
+        id="team-search-message"
+        role="status"
+      >
+        Pesquise um usuário para começar.
+      </p>
+
+      <div
+        class="team-list"
+        id="team-search-results"
+        aria-live="polite"
+      ></div>
+    </section>
+
+    <section class="team-section" id="team-members-section">
+      <div class="team-section-heading">
+        <div>
           <h2>Membros administrativos</h2>
           <p>Fundadores, Administradores, Moderadores e Suporte.</p>
         </div>
 
-        <button type="button" class="admin-refresh" id="refresh-team">
+        <button
+          type="button"
+          class="admin-refresh"
+          id="refresh-team"
+        >
           Atualizar equipe
         </button>
       </div>
