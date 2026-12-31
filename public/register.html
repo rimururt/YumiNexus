@@ -5,65 +5,131 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090b16">
+  <meta name="description" content="Crie sua conta no Yumi Nexus.">
+
   <title>Criar conta | Yumi Nexus</title>
+
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/register.css">
 </head>
+
 <body>
   <main class="auth-page">
+
     <section class="auth-card">
-      <div class="logo">YUMINEXUS</div>
+
+      <a class="auth-logo" href="/" aria-label="Yumi Nexus - Início">
+        YUMI<span>NEXUS</span>
+      </a>
+
+      <span class="auth-eyebrow">FAÇA PARTE DO YUMI NEXUS</span>
+
       <h1>Criar sua conta</h1>
-      <p class="subtitle">Comece a utilizar a plataforma Yumi Nexus.</p>
 
-      <form id="registerForm">
-        <label>
+      <p class="auth-subtitle">
+        Crie sua conta e comece a utilizar nossa plataforma.
+      </p>
+
+      <form id="registerForm" class="auth-form">
+
+        <label for="nome">
           Nome de exibição
-          <input type="text" id="nome" placeholder="Seu nome"
-            minlength="2" maxlength="60" autocomplete="name" required>
+          <input
+            type="text"
+            id="nome"
+            placeholder="Seu nome"
+            minlength="2"
+            maxlength="60"
+            autocomplete="name"
+            required
+          >
         </label>
 
-        <label>
+        <label for="username">
           Nome de usuário
-          <input type="text" id="username" placeholder="seu_usuario"
-            minlength="3" maxlength="20" pattern="[a-zA-Z0-9_]{3,20}"
-            autocomplete="username" autocapitalize="none" required>
-          <span class="hint">Único, de 3 a 20 caracteres. Letras, números e _.</span>
+          <input
+            type="text"
+            id="username"
+            placeholder="seu_usuario"
+            minlength="3"
+            maxlength="20"
+            pattern="[a-zA-Z0-9_]{3,20}"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+          >
+          <span class="hint">
+            De 3 a 20 caracteres. Letras, números e _.
+          </span>
         </label>
 
-        <label>
+        <label for="email">
           E-mail
-          <input type="email" id="email" placeholder="seu@email.com"
-            maxlength="254" autocomplete="email" required>
+          <input
+            type="email"
+            id="email"
+            placeholder="seu@email.com"
+            maxlength="254"
+            autocomplete="email"
+            required
+          >
         </label>
 
-        <label>
+        <label for="senha">
           Senha
-          <input type="password" id="senha"
+          <input
+            type="password"
+            id="senha"
             placeholder="Mínimo de 8 caracteres"
-            minlength="8" maxlength="128"
-            autocomplete="new-password" required>
+            minlength="8"
+            maxlength="128"
+            autocomplete="new-password"
+            required
+          >
         </label>
 
-        <label>
+        <label for="confirmarSenha">
           Confirmar senha
-          <input type="password" id="confirmarSenha"
+          <input
+            type="password"
+            id="confirmarSenha"
             placeholder="Digite a senha novamente"
-            minlength="8" maxlength="128"
-            autocomplete="new-password" required>
+            minlength="8"
+            maxlength="128"
+            autocomplete="new-password"
+            required
+          >
         </label>
 
-        <button type="submit" id="registerButton">Criar conta</button>
-        <p id="message" role="status"></p>
+        <button type="submit" id="registerButton">
+          Criar conta
+        </button>
+
+        <p
+          id="message"
+          class="auth-message"
+          role="status"
+          aria-live="polite"
+        ></p>
+
       </form>
 
-      <div class="links">
-        Já possui uma conta?
-        <a href="/login.html">Entrar</a>
-        <br>
+      <div class="auth-links">
+        <p>
+          Já possui uma conta?
+          <a href="/login.html">Entrar</a>
+        </p>
+
         <a href="/">Voltar ao início</a>
       </div>
+
+      <footer class="auth-footer">
+        Yumi Nexus · Yumi Studio
+      </footer>
+
     </section>
+
   </main>
 
   <script src="/js/register.js" defer></script>
