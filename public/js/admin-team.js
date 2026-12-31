@@ -5,6 +5,7 @@ const list = document.getElementById("team-list");
 const message = document.getElementById("team-message");
 const refreshButton = document.getElementById("refresh-team");
 
+const searchSection = document.getElementById("team-user-search").closest(".team-section");
 const searchInput = document.getElementById("team-user-search");
 const searchButton = document.getElementById("search-team-users");
 const searchMessage = document.getElementById("team-search-message");
@@ -40,6 +41,14 @@ function ehFundador() {
   return currentRole === "founder";
 }
 
+function ehAdministrador() {
+  return currentRole === "admin";
+}
+
+function podeSolicitarAlteracao() {
+  return ehFundador() || ehAdministrador();
+}
+
 function criarSeletorCargo(membro) {
   const select = criarElemento("select", "team-role");
   select.setAttribute("aria-label", "Cargo de " + membro.nome);
@@ -58,8 +67,6 @@ function criarSeletorCargo(membro) {
   select.value = cargosPermitidos.includes(membro.cargo)
     ? membro.cargo
     : cargosPermitidos[0];
-
-  select.dataset.originalRole = membro.cargo;
 
   return select;
 }
@@ -106,7 +113,9 @@ function renderizarMembro(membro) {
     membro.cargo === "founder" ||
     membro.id === currentUserId;
 
-  if (protegido) {
+  if (!podeSolicitarAlteracao()) {
+    controls.hidden = true;
+  } else if (protegido) {
     controls.appendChild(
       criarElemento(
         "span",
@@ -164,8 +173,6 @@ function renderizarEquipe(equipe) {
 }
 
 async function carregarEquipe() {
-  if (!ehFundador()) return;
-
   refreshButton.disabled = true;
   refreshButton.textContent = "Carregando...";
   message.textContent = "Consultando membros da equipe...";
@@ -207,6 +214,8 @@ async function carregarEquipe() {
 }
 
 async function pesquisarUsuarios() {
+  if (!ehAdministrador()) return;
+
   const busca = searchInput.value.trim();
 
   if (busca.length < 2) {
@@ -271,6 +280,8 @@ async function pesquisarUsuarios() {
 }
 
 async function solicitarAlteracao(membro, select, button) {
+  if (!podeSolicitarAlteracao()) return;
+
   const novoCargo = select.value;
 
   const cargosPermitidos = ehFundador()
@@ -361,7 +372,14 @@ async function iniciarPagina() {
     currentUserId = authData.usuario.id;
     currentRole = authData.usuario.role;
 
-    if (!["founder", "admin"].includes(currentRole)) {
+    const cargosPermitidos = [
+      "founder",
+      "admin",
+      "moderator",
+      "support"
+    ];
+
+    if (!cargosPermitidos.includes(currentRole)) {
       mostrarErro(
         "Seu cargo não permite acessar o gerenciamento da equipe."
       );
@@ -371,13 +389,31 @@ async function iniciarPagina() {
     loading.hidden = true;
     page.hidden = false;
 
-    if (!ehFundador()) {
+    if (ehAdministrador()) {
       teamSection.hidden = true;
-      message.textContent =
-        "Administradores podem pesquisar usuários e solicitar promoções.";
-    } else {
-      await carregarEquipe();
+      searchSection.hidden = false;
+
+      searchMessage.textContent =
+        "Pesquise usuários e solicite cargos de Moderador ou Suporte.";
+
+      return;
     }
+
+    if (ehFundador()) {
+      searchSection.hidden = false;
+      teamSection.hidden = false;
+      await carregarEquipe();
+      return;
+    }
+
+    // Moderadores e Suporte apenas visualizam a equipe.
+    searchSection.hidden = true;
+    teamSection.hidden = false;
+
+    message.textContent =
+      "Você tem permissão para visualizar os membros da equipe.";
+
+    await carregarEquipe();
 
   } catch (error) {
     console.error("Erro ao iniciar gerenciamento:", error);
@@ -389,6 +425,7 @@ async function iniciarPagina() {
 }
 
 refreshButton.addEventListener("click", carregarEquipe);
+
 searchButton.addEventListener("click", pesquisarUsuarios);
 
 searchInput.addEventListener("keydown", event => {
