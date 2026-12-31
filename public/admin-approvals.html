@@ -1,37 +1,35 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0b0b14">
+
   <title>Aprovações | Yumi Nexus</title>
 
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/admin-approvals.css">
 
+  <script src="/js/sidebar.js" defer></script>
   <script src="/js/admin-approvals.js" defer></script>
 </head>
+
 <body>
+
+  <header class="topbar">
+    <button
+      class="menu-toggle"
+      id="menu-toggle"
+      type="button"
+      aria-label="Abrir menu"
+      aria-expanded="false"
+    >☰</button>
+
+    <a class="logo" href="/">YUMI<span>NEXUS</span></a>
+  </header>
+
   <main class="approvals-container">
-
-    <header class="approvals-topbar">
-      <a class="approvals-back" href="/admin.html">
-        ← Voltar ao painel
-      </a>
-
-      <div class="approvals-profile">
-        <div class="approvals-avatar">
-          <span id="approvals-avatar-placeholder">YN</span>
-          <img
-            id="approvals-avatar-image"
-            alt="Foto de perfil"
-            hidden
-          >
-        </div>
-
-        <span id="approvals-profile-name">Carregando...</span>
-      </div>
-    </header>
 
     <section class="approvals-heading">
       <span class="approvals-tag">
@@ -47,6 +45,7 @@
     </section>
 
     <section class="approvals-summary" aria-label="Resumo das solicitações">
+
       <article class="approvals-summary-card">
         <span>Pendentes</span>
         <strong id="pending-count">—</strong>
@@ -61,9 +60,11 @@
         <span>Negadas</span>
         <strong id="rejected-count">—</strong>
       </article>
+
     </section>
 
     <section class="approvals-panel">
+
       <div class="approvals-panel-heading">
         <div>
           <h2>Solicitações recebidas</h2>
@@ -107,9 +108,11 @@
           Consultando solicitações...
         </p>
       </div>
+
     </section>
 
     <section class="approvals-panel approvals-logs-panel">
+
       <div class="approvals-panel-heading">
         <div>
           <h2>Histórico de atividades</h2>
@@ -137,6 +140,7 @@
           Carregando histórico...
         </p>
       </div>
+
     </section>
 
     <footer class="approvals-footer">
@@ -144,5 +148,6 @@
     </footer>
 
   </main>
+
 </body>
 </html>
