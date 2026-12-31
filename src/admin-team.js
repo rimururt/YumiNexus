@@ -58,17 +58,15 @@ export async function handleAdminTeam(request, env) {
 
   const access = getAdminAccess(user);
 
-  if (
-    !isFounder(user) ||
-    !access.permissions.includes("team.manage")
-  ) {
-    return json({
-      sucesso: false,
-      erro: "Somente os Fundadores podem gerenciar a equipe."
-    }, 403);
-  }
-
+  // Todos os cargos administrativos podem somente visualizar.
   if (request.method === "GET") {
+    if (!access.permissions.includes("team.view")) {
+      return json({
+        sucesso: false,
+        erro: "Você não tem permissão para visualizar a equipe."
+      }, 403);
+    }
+
     try {
       const result = await env.DB.prepare(`
         SELECT
@@ -102,9 +100,13 @@ export async function handleAdminTeam(request, env) {
           cargo_nome: ROLE_LABELS[member.role],
           status: member.status,
           criado_em: member.created_at,
-          protegido: isFounder({ id: member.id, role: member.role })
+          protegido: isFounder({
+            id: member.id,
+            role: member.role
+          })
         }))
       });
+
     } catch (error) {
       console.error("Erro ao carregar equipe:", error);
 
@@ -115,7 +117,18 @@ export async function handleAdminTeam(request, env) {
     }
   }
 
+  // Alterações diretas continuam exclusivas dos Fundadores.
   if (request.method === "PATCH") {
+    if (
+      !isFounder(user) ||
+      !access.permissions.includes("team.manage")
+    ) {
+      return json({
+        sucesso: false,
+        erro: "Somente os Fundadores podem gerenciar a equipe."
+      }, 403);
+    }
+
     if (!sameOrigin(request)) {
       return json({
         sucesso: false,
