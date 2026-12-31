@@ -1,36 +1,6 @@
 
 const authStatus = document.getElementById("auth-status");
 const dashboard = document.getElementById("dashboard");
-const menuToggle = document.getElementById("menu-toggle");
-const menuClose = document.getElementById("menu-close");
-const overlay = document.getElementById("sidebar-overlay");
-
-function abrirMenu() {
-  document.body.classList.add("menu-open");
-  menuToggle.setAttribute("aria-expanded", "true");
-}
-
-function fecharMenu() {
-  document.body.classList.remove("menu-open");
-  menuToggle.setAttribute("aria-expanded", "false");
-}
-
-menuToggle.addEventListener("click", () => {
-  document.body.classList.contains("menu-open")
-    ? fecharMenu()
-    : abrirMenu();
-});
-
-menuClose.addEventListener("click", fecharMenu);
-overlay.addEventListener("click", fecharMenu);
-
-document.querySelectorAll(".sidebar a").forEach(link => {
-  link.addEventListener("click", fecharMenu);
-});
-
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape") fecharMenu();
-});
 
 function mostrarAvatar(dataUrl) {
   const image = document.getElementById("dashboard-avatar-image");
@@ -73,47 +43,6 @@ async function carregarAvatar() {
   }
 }
 
-async function carregarAcessoAdministrativo() {
-  const adminLabel = document.getElementById("admin-label");
-  const adminPanelLink = document.getElementById("admin-panel-link");
-  const permissionsLink = document.getElementById("permissions-link");
-
-  try {
-    const response = await fetch("/api/admin/access", {
-      credentials: "same-origin",
-      cache: "no-store"
-    });
-
-    if (!response.ok) return;
-
-    const data = await response.json();
-
-    if (!data.sucesso) return;
-
-    if (adminLabel) {
-      adminLabel.hidden = false;
-    }
-
-    if (adminPanelLink) {
-      adminPanelLink.hidden = false;
-    }
-
-    const permissoes = Array.isArray(data.permissoes)
-      ? data.permissoes
-      : [];
-
-    if (
-      permissionsLink &&
-      permissoes.includes("permissions.manage")
-    ) {
-      permissionsLink.hidden = false;
-    }
-
-  } catch (error) {
-    console.error("Erro ao verificar acesso administrativo:", error);
-  }
-}
-
 async function iniciarDashboard() {
   try {
     const response = await fetch("/api/auth/me", {
@@ -129,19 +58,20 @@ async function iniciarDashboard() {
     }
 
     document.getElementById("user-name").textContent =
-      data.usuario.nome;
+      data.usuario.nome || data.usuario.username || "Usuário";
 
     authStatus.hidden = true;
     dashboard.hidden = false;
 
     await Promise.all([
-      carregarAcessoAdministrativo(),
       carregarStatus(),
       carregarModulos(),
       carregarAvatar()
     ]);
 
-  } catch {
+  } catch (error) {
+    console.error("Erro ao iniciar dashboard:", error);
+
     authStatus.textContent =
       "Não foi possível verificar sua sessão. Tente novamente.";
   }
