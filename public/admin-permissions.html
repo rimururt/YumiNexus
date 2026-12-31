@@ -5,26 +5,31 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0b0b14">
+
   <title>Permissões | Yumi Nexus</title>
 
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/admin-permissions.css">
 
+  <script src="/js/sidebar.js" defer></script>
   <script src="/js/admin-permissions.js" defer></script>
 </head>
-<body>
-  <main class="admin-container">
-    <div class="admin-topbar">
-      <a class="back-link" href="/dashboard.html">← Voltar ao Dashboard</a>
 
-      <div class="admin-profile">
-        <div class="admin-avatar" id="admin-avatar">
-          <span id="admin-avatar-placeholder">YN</span>
-          <img id="admin-avatar-image" alt="Foto de perfil" hidden>
-        </div>
-        <span class="admin-profile-name" id="admin-profile-name">Carregando...</span>
-      </div>
-    </div>
+<body>
+
+  <header class="topbar">
+    <button
+      class="menu-toggle"
+      id="menu-toggle"
+      type="button"
+      aria-label="Abrir menu"
+      aria-expanded="false"
+    >☰</button>
+
+    <a class="logo" href="/">YUMI<span>NEXUS</span></a>
+  </header>
+
+  <main class="admin-container">
 
     <header class="admin-heading">
       <span class="tag">YUMI STUDIO · ADMINISTRAÇÃO</span>
@@ -36,10 +41,16 @@
       <h2>Conceder ou revogar acesso</h2>
 
       <form class="admin-form" id="permission-form">
+
         <label class="search-label">
           Pesquisar usuário
-          <input type="search" class="search-input" id="user-search"
-            placeholder="Digite o nome ou e-mail..." autocomplete="off">
+          <input
+            type="search"
+            class="search-input"
+            id="user-search"
+            placeholder="Digite o nome ou e-mail..."
+            autocomplete="off"
+          >
         </label>
 
         <label>
@@ -62,17 +73,31 @@
         </label>
 
         <div class="admin-actions">
-          <button class="admin-button grant-button" type="button" id="grant-button">
+          <button
+            class="admin-button grant-button"
+            type="button"
+            id="grant-button"
+          >
             Liberar acesso
           </button>
 
-          <button class="admin-button revoke-button" type="button" id="revoke-button">
+          <button
+            class="admin-button revoke-button"
+            type="button"
+            id="revoke-button"
+          >
             Revogar acesso
           </button>
         </div>
+
       </form>
 
-      <div class="admin-message" id="message" role="status" aria-live="polite">
+      <div
+        class="admin-message"
+        id="message"
+        role="status"
+        aria-live="polite"
+      >
         Carregando dados...
       </div>
     </section>
@@ -84,8 +109,13 @@
       <div class="search-area">
         <label class="search-label">
           Pesquisar nas permissões
-          <input type="search" class="search-input" id="access-search"
-            placeholder="Pesquisar usuário ou módulo..." autocomplete="off">
+          <input
+            type="search"
+            class="search-input"
+            id="access-search"
+            placeholder="Pesquisar usuário ou módulo..."
+            autocomplete="off"
+          >
         </label>
 
         <div class="search-count" id="search-count"></div>
@@ -95,6 +125,8 @@
         Carregando permissões...
       </div>
     </section>
+
   </main>
+
 </body>
 </html>
