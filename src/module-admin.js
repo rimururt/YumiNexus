@@ -1,6 +1,11 @@
 
 import { getAuthenticatedUser } from "./security.js";
-import { hasAdminPermission } from "./admin-access.js";
+import { getAdminAccessFromDB } from "./admin-access.js";
+
+const FOUNDERS = [
+  "f85e1c0c-a875-4a86-8452-169e8d535117",
+  "9dca08fc-f00b-4125-b94e-46e2f6f4db28"
+];
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -10,6 +15,14 @@ function json(data, status = 200) {
       "Cache-Control": "no-store"
     }
   });
+}
+
+function isFounder(user) {
+  return Boolean(
+    user &&
+    user.role === "founder" &&
+    FOUNDERS.includes(user.id)
+  );
 }
 
 function sameOrigin(request) {
@@ -37,12 +50,17 @@ async function authorize(request, env) {
     };
   }
 
-  if (!hasAdminPermission(user, "permissions.manage")) {
+  const access = await getAdminAccessFromDB(user, env);
+
+  if (
+    !access.authorized ||
+    !access.permissions.includes("permissions.manage")
+  ) {
     return {
       ok: false,
       response: json({
         sucesso: false,
-        erro: "Apenas os Fundadores podem gerenciar permissões."
+        erro: "Seu cargo não permite gerenciar permissões."
       }, 403)
     };
   }
@@ -79,7 +97,7 @@ async function listarPermissoes(env) {
       `).all()
     ]);
 
-  const acessos = accessResult.results.map(access => ({
+  const acessos = (accessResult.results || []).map(access => ({
     usuario_id: access.user_id,
     modulo_id: access.module_id,
     ativo: access.active === 1 &&
@@ -89,13 +107,13 @@ async function listarPermissoes(env) {
 
   return json({
     sucesso: true,
-    usuarios: usersResult.results.map(user => ({
+    usuarios: (usersResult.results || []).map(user => ({
       id: user.id,
       nome: user.display_name,
       email: user.email,
       cargo: user.role
     })),
-    modulos: modulesResult.results.map(module => ({
+    modulos: (modulesResult.results || []).map(module => ({
       id: module.id,
       nome: module.name,
       descricao: module.description
