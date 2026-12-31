@@ -1,6 +1,6 @@
 
 import { getAuthenticatedUser } from "./security.js";
-import { hasAdminPermission } from "./admin-access.js";
+import { hasAdminPermissionFromDB } from "./admin-access.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -29,7 +29,13 @@ export async function handleAdminUsers(request, env) {
     }, 401);
   }
 
-  if (!hasAdminPermission(user, "users.view")) {
+  const permitido = await hasAdminPermissionFromDB(
+    user,
+    "users.view",
+    env
+  );
+
+  if (!permitido) {
     return json({
       sucesso: false,
       erro: "Seu cargo não permite consultar os usuários."
@@ -108,7 +114,9 @@ export async function handleAdminUsers(request, env) {
       }
     });
 
-  } catch {
+  } catch (error) {
+    console.error("Erro ao carregar usuários:", error);
+
     return json({
       sucesso: false,
       erro: "Não foi possível carregar os usuários."
