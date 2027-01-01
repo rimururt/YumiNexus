@@ -60,7 +60,13 @@ function configurarInterface() {
     permissionsLinks.forEach(ocultarElemento);
   }
 
-  if (temPermissao("team.manage")) {
+  // Gerenciamento da equipe.
+  // users.manage também permite visualizar essa área.
+  const podeGerenciarEquipe =
+    temPermissao("team.manage") ||
+    temPermissao("users.manage");
+
+  if (podeGerenciarEquipe) {
     teamLinks.forEach(elemento => {
       elemento.hidden = false;
     });
@@ -241,7 +247,7 @@ function criarTexto(tag, classe, valor) {
   return elemento;
 }
 
-// CORREÇÃO: aceita timestamps em segundos ou milissegundos.
+// Aceita timestamps em segundos ou milissegundos.
 function formatarData(valor) {
   if (!valor) return "Data não informada";
 
