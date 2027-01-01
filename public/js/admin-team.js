@@ -1,174 +1,256 @@
 
-const loading = document.getElementById("team-loading");
-const page = document.getElementById("team-page");
-const list = document.getElementById("team-list");
-const message = document.getElementById("team-message");
-const refreshButton = document.getElementById("refresh-team");
+const API_TEAM = "/api/admin/team";
+const API_USERS = "/api/admin/users";
+const API_ROLES = "/api/admin/roles";
+const API_APPROVALS = "/api/admin/approvals";
 
-const searchInput = document.getElementById("team-user-search");
-const searchButton = document.getElementById("search-team-users");
-const searchMessage = document.getElementById("team-search-message");
-const searchResults = document.getElementById("team-search-results");
-const teamSection = document.getElementById("team-members-section");
-const searchSection = searchInput?.closest(".team-section");
+const elements = {
+  loading: document.getElementById("team-loading"),
+  page: document.getElementById("team-page"),
+  list: document.getElementById("team-list"),
+  message: document.getElementById("team-message"),
+  refresh: document.getElementById("refresh-team"),
+  search: document.getElementById("team-user-search"),
+  searchButton: document.getElementById("search-team-users"),
+  searchMessage: document.getElementById("team-search-message"),
+  searchResults: document.getElementById("team-search-results"),
+  teamSection: document.getElementById("team-members-section")
+};
 
 let currentUserId = null;
 let currentRole = null;
+let availableRoles = [];
+let roleNames = {};
 
-const CARGOS = {
-  founder: "Fundador",
-  admin: "Administrador",
-  moderator: "Moderador",
-  support: "Suporte",
-  user: "Usuário"
-};
-
-function criarElemento(tag, classe, texto) {
+function createElement(tag, className, content) {
   const element = document.createElement(tag);
-  if (classe) element.className = classe;
-  if (texto !== undefined) element.textContent = texto;
+
+  if (className) element.className = className;
+  if (content !== undefined) element.textContent = content;
+
   return element;
 }
 
-function mostrarErro(texto) {
-  loading.hidden = false;
-  loading.textContent = texto;
-  page.hidden = true;
+function showLoadingError(message) {
+  elements.loading.hidden = false;
+  elements.loading.textContent = message;
+  elements.page.hidden = true;
 }
 
-function ehFundador() {
+function isFounder() {
   return currentRole === "founder";
 }
 
-function ehAdministrador() {
+function isAdmin() {
   return currentRole === "admin";
 }
 
-function podeSolicitarAlteracao() {
-  return ehFundador() || ehAdministrador();
+function canManageTeam() {
+  return isFounder() || isAdmin();
 }
 
-function podeSolicitarRemocao(membro) {
-  if (!podeSolicitarAlteracao()) return false;
-  if (!membro || membro.cargo === "founder") return false;
-  if (membro.protegido === true) return false;
-  if (membro.id === currentUserId) return false;
+function getRoleName(roleId) {
+  return roleNames[roleId] || roleId || "Usuário";
+}
 
-  if (ehFundador()) {
-    return ["admin", "moderator", "support"].includes(membro.cargo);
+async function apiRequest(url, options = {}) {
+  const response = await fetch(url, {
+    credentials: "same-origin",
+    cache: "no-store",
+    ...options,
+    headers: {
+      Accept: "application/json",
+      ...(options.headers || {})
+    }
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !data.sucesso) {
+    throw new Error(
+      data.erro || "Não foi possível concluir a operação."
+    );
   }
 
-  return ["moderator", "support"].includes(membro.cargo);
+  return data;
 }
 
-function criarSeletorCargo(membro) {
-  const select = criarElemento("select", "team-role");
+async function loadAvailableRoles() {
+  if (!isFounder()) {
+    availableRoles = [
+      { id: "moderator", nome: "Moderador" },
+      { id: "support", nome: "Suporte" }
+    ];
+
+    roleNames = {
+      founder: "Fundador",
+      admin: "Administrador",
+      moderator: "Moderador",
+      support: "Suporte",
+      user: "Usuário"
+    };
+
+    return;
+  }
+
+  const data = await apiRequest(API_ROLES);
+
+  if (!Array.isArray(data.cargos)) {
+    throw new Error("A API não retornou a lista de cargos.");
+  }
+
+  availableRoles = data.cargos
+    .filter(role => role.id && role.id !== "founder")
+    .map(role => ({
+      id: role.id,
+      nome: role.nome || role.id,
+      sistema: role.sistema === true
+    }));
+
+  roleNames = {
+    founder: "Fundador",
+    user: "Usuário"
+  };
+
+  for (const role of data.cargos) {
+    roleNames[role.id] = role.nome || role.id;
+  }
+}
+
+function canChangeMember(member) {
+  if (!canManageTeam()) return false;
+  if (!member) return false;
+  if (member.id === currentUserId) return false;
+  if (member.cargo === "founder") return false;
+  if (member.protegido === true) return false;
+
+  return true;
+}
+
+function canRemoveMember(member) {
+  return (
+    canChangeMember(member) &&
+    member.cargo !== "user"
+  );
+}
+
+function createRoleSelector(member) {
+  const select = createElement("select", "team-role");
 
   select.setAttribute(
     "aria-label",
-    "Cargo de " + (membro.nome || membro.username || "usuário")
+    "Cargo de " + (member.nome || member.username || "usuário")
   );
 
-  const cargosPermitidos = ehFundador()
-    ? ["admin", "moderator", "support"]
-    : ["moderator", "support"];
+  const currentOption = document.createElement("option");
+  currentOption.value = member.cargo || "user";
+  currentOption.textContent =
+    "Cargo atual: " + getRoleName(member.cargo || "user");
 
-  for (const valor of cargosPermitidos) {
+  select.appendChild(currentOption);
+
+  for (const role of availableRoles) {
+    if (role.id === member.cargo) continue;
+
     const option = document.createElement("option");
-    option.value = valor;
-    option.textContent = CARGOS[valor];
+    option.value = role.id;
+    option.textContent = role.nome;
+
     select.appendChild(option);
   }
 
-  select.value = cargosPermitidos.includes(membro.cargo)
-    ? membro.cargo
-    : cargosPermitidos[0];
+  select.value = member.cargo || "user";
 
   return select;
 }
 
-function renderizarMembro(membro) {
-  const item = criarElemento("article", "team-member");
-  const info = criarElemento("div", "team-member-info");
+function renderMember(member) {
+  const item = createElement("article", "team-member");
+  const info = createElement("div", "team-member-info");
+  const controls = createElement("div", "team-member-controls");
 
   info.appendChild(
-    criarElemento(
+    createElement(
       "strong",
       "team-member-name",
-      membro.nome || "Membro sem nome"
+      member.nome || "Membro sem nome"
     )
   );
 
   info.appendChild(
-    criarElemento(
+    createElement(
       "span",
       "team-member-username",
-      membro.username ? "@" + membro.username : "Sem username"
+      member.username ? "@" + member.username : "Sem username"
     )
   );
 
   info.appendChild(
-    criarElemento(
+    createElement(
       "span",
       "team-member-email",
-      membro.email || "E-mail não informado"
+      member.email || "E-mail não informado"
     )
   );
 
   info.appendChild(
-    criarElemento(
+    createElement(
       "span",
       "team-member-role",
-      "Cargo atual: " + (CARGOS[membro.cargo] || membro.cargo || "Usuário")
+      "Cargo atual: " + getRoleName(member.cargo)
     )
   );
 
-  const controls = criarElemento("div", "team-member-controls");
-
-  const protegido =
-    membro.cargo === "founder" ||
-    membro.protegido === true ||
-    membro.id === currentUserId;
-
-  if (!podeSolicitarAlteracao()) {
-    controls.hidden = true;
-  } else if (protegido) {
-    controls.appendChild(
-      criarElemento(
+  if (member.status) {
+    info.appendChild(
+      createElement(
         "span",
-        "team-protected",
-        membro.cargo === "founder"
-          ? "Fundador protegido"
-          : "Sua própria conta"
+        "team-member-status",
+        "Status: " + member.status
       )
     );
-  } else {
-    if (["admin", "moderator", "support"].includes(membro.cargo)) {
-      const select = criarSeletorCargo(membro);
+  }
 
-      const saveButton = criarElemento(
-        "button",
-        "team-save",
-        "Solicitar alteração"
-      );
+  if (member.cargo === "founder" || member.protegido === true) {
+    controls.appendChild(
+      createElement(
+        "span",
+        "team-protected",
+        "Fundador protegido"
+      )
+    );
+  } else if (member.id === currentUserId) {
+    controls.appendChild(
+      createElement(
+        "span",
+        "team-protected",
+        "Sua própria conta"
+      )
+    );
+  } else if (canManageTeam()) {
+    const select = createRoleSelector(member);
 
-      saveButton.type = "button";
-      saveButton.disabled = select.value === membro.cargo;
+    const saveButton = createElement(
+      "button",
+      "team-save",
+      "Solicitar alteração"
+    );
 
-      select.addEventListener("change", () => {
-        saveButton.disabled = select.value === membro.cargo;
-        saveButton.textContent = "Solicitar alteração";
-      });
+    saveButton.type = "button";
+    saveButton.disabled = true;
 
-      saveButton.addEventListener("click", () => {
-        solicitarAlteracao(membro, select, saveButton);
-      });
+    select.addEventListener("change", () => {
+      saveButton.disabled = select.value === member.cargo;
+    });
 
-      controls.append(select, saveButton);
-    }
+    saveButton.addEventListener("click", () => {
+      requestRoleChange(member, select, saveButton);
+    });
 
-    if (podeSolicitarRemocao(membro)) {
-      const removeButton = criarElemento(
+    controls.append(select, saveButton);
+
+    if (canRemoveMember(member)) {
+      const removeButton = createElement(
         "button",
         "team-remove",
         "Remover da equipe"
@@ -177,7 +259,7 @@ function renderizarMembro(membro) {
       removeButton.type = "button";
 
       removeButton.addEventListener("click", () => {
-        solicitarRemocao(membro, removeButton);
+        requestRemoval(member, removeButton);
       });
 
       controls.appendChild(removeButton);
@@ -185,163 +267,135 @@ function renderizarMembro(membro) {
   }
 
   item.append(info, controls);
+
   return item;
 }
 
-function renderizarEquipe(equipe) {
-  list.replaceChildren();
+function renderTeam(members) {
+  elements.list.replaceChildren();
 
-  if (!Array.isArray(equipe) || equipe.length === 0) {
-    list.appendChild(
-      criarElemento(
+  if (!Array.isArray(members) || members.length === 0) {
+    elements.list.appendChild(
+      createElement(
         "p",
         "team-empty",
         "Nenhum membro administrativo encontrado."
       )
     );
+
     return;
   }
 
-  for (const membro of equipe) {
-    list.appendChild(renderizarMembro(membro));
+  for (const member of members) {
+    elements.list.appendChild(renderMember(member));
   }
 }
 
-async function carregarEquipe() {
-  refreshButton.disabled = true;
-  refreshButton.textContent = "Carregando...";
-  message.textContent = "Consultando membros da equipe...";
+async function loadTeam() {
+  elements.refresh.disabled = true;
+  elements.refresh.textContent = "Carregando...";
+  elements.message.textContent = "Consultando equipe...";
 
   try {
-    const response = await fetch("/api/admin/team", {
-      method: "GET",
-      credentials: "same-origin",
-      cache: "no-store"
-    });
+    const data = await apiRequest(API_TEAM);
 
-    const data = await response.json();
+    renderTeam(data.equipe || []);
 
-    if (!response.ok || !data.sucesso) {
-      throw new Error(
-        data.erro || "Não foi possível carregar a equipe."
-      );
-    }
-
-    renderizarEquipe(data.equipe);
-
-    message.textContent =
+    elements.message.textContent =
       (data.equipe || []).length +
       " membro(s) administrativo(s).";
 
   } catch (error) {
     console.error("Erro ao carregar equipe:", error);
 
-    list.replaceChildren(
-      criarElemento("p", "team-empty", error.message)
+    elements.list.replaceChildren(
+      createElement("p", "team-empty", error.message)
     );
 
-    message.textContent = "Falha ao consultar a equipe.";
+    elements.message.textContent =
+      "Não foi possível carregar a equipe.";
 
   } finally {
-    refreshButton.disabled = false;
-    refreshButton.textContent = "Atualizar equipe";
+    elements.refresh.disabled = false;
+    elements.refresh.textContent = "Atualizar equipe";
   }
 }
 
-async function pesquisarUsuarios() {
-  if (!ehAdministrador() && !ehFundador()) return;
-  if (!searchInput) return;
+async function searchUsers() {
+  const term = elements.search.value.trim();
 
-  const busca = searchInput.value.trim();
+  if (term.length < 2) {
+    elements.searchMessage.textContent =
+      "Digite pelo menos 2 caracteres.";
 
-  if (busca.length < 2) {
-    searchMessage.textContent =
-      "Digite pelo menos 2 caracteres para pesquisar.";
     return;
   }
 
-  searchButton.disabled = true;
-  searchButton.textContent = "Pesquisando...";
-  searchMessage.textContent = "Buscando usuários...";
-  searchResults.replaceChildren();
+  elements.searchButton.disabled = true;
+  elements.searchButton.textContent = "Pesquisando...";
+  elements.searchMessage.textContent = "Buscando usuários...";
+  elements.searchResults.replaceChildren();
 
   try {
-    const url = new URL(
-      "/api/admin/users",
-      window.location.origin
-    );
+    const url = new URL(API_USERS, window.location.origin);
 
-    url.searchParams.set("q", busca);
+    url.searchParams.set("q", term);
     url.searchParams.set("limit", "50");
     url.searchParams.set("page", "1");
 
-    const response = await fetch(url, {
-      method: "GET",
-      credentials: "same-origin",
-      cache: "no-store"
-    });
+    const data = await apiRequest(url.toString());
 
-    const data = await response.json();
-
-    if (!response.ok || !data.sucesso) {
-      throw new Error(
-        data.erro || "Não foi possível pesquisar usuários."
-      );
-    }
-
-    const usuarios = Array.isArray(data.usuarios)
+    const users = Array.isArray(data.usuarios)
       ? data.usuarios
       : [];
 
-    if (usuarios.length === 0) {
-      searchMessage.textContent = "Nenhum usuário encontrado.";
+    if (users.length === 0) {
+      elements.searchMessage.textContent =
+        "Nenhum usuário encontrado.";
+
       return;
     }
 
-    searchMessage.textContent =
-      usuarios.length + " usuário(s) encontrado(s).";
+    elements.searchMessage.textContent =
+      users.length + " usuário(s) encontrado(s).";
 
-    for (const usuario of usuarios) {
-      searchResults.appendChild(renderizarMembro(usuario));
+    for (const user of users) {
+      elements.searchResults.appendChild(
+        renderMember(user)
+      );
     }
 
   } catch (error) {
     console.error("Erro ao pesquisar usuários:", error);
-    searchMessage.textContent = error.message;
+    elements.searchMessage.textContent = error.message;
 
   } finally {
-    searchButton.disabled = false;
-    searchButton.textContent = "Pesquisar";
+    elements.searchButton.disabled = false;
+    elements.searchButton.textContent = "Pesquisar";
   }
 }
 
-async function solicitarAlteracao(membro, select, button) {
-  if (!podeSolicitarAlteracao()) return;
+async function requestRoleChange(member, select, button) {
+  if (!canChangeMember(member)) return;
 
-  const novoCargo = select.value;
+  const newRole = select.value;
 
-  const cargosPermitidos = ehFundador()
-    ? ["admin", "moderator", "support"]
-    : ["moderator", "support"];
+  if (!availableRoles.some(role => role.id === newRole)) {
+    elements.searchMessage.textContent =
+      "O cargo selecionado não é válido.";
 
-  if (!cargosPermitidos.includes(novoCargo)) {
-    searchMessage.textContent = "Cargo selecionado inválido.";
     return;
   }
+
+  if (newRole === member.cargo) return;
 
   if (
-    membro.id === currentUserId ||
-    membro.cargo === "founder" ||
-    membro.protegido === true
+    !isFounder() &&
+    !["moderator", "support"].includes(newRole)
   ) {
-    searchMessage.textContent =
-      "Não é permitido alterar este membro.";
-    return;
-  }
+    elements.searchMessage.textContent =
+      "Seu cargo não pode atribuir esse tipo de cargo.";
 
-  if (novoCargo === membro.cargo) {
-    searchMessage.textContent =
-      "O usuário já possui esse cargo.";
     return;
   }
 
@@ -350,195 +404,147 @@ async function solicitarAlteracao(membro, select, button) {
   button.textContent = "Enviando...";
 
   try {
-    const response = await fetch("/api/admin/approvals", {
+    await apiRequest(API_APPROVALS, {
       method: "POST",
-      credentials: "same-origin",
       headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
+        "Content-Type": "application/json"
       },
       body: JSON.stringify({
         tipo: "role_change",
-        user_id: membro.id,
-        role: novoCargo
+        user_id: member.id,
+        role: newRole
       })
     });
 
-    const data = await response.json();
-
-    if (!response.ok || !data.sucesso) {
-      throw new Error(
-        data.erro || "Não foi possível enviar a solicitação."
-      );
-    }
-
-    searchMessage.textContent =
-      "Solicitação enviada para aprovação dos Fundadores.";
-
     button.textContent = "Aguardando aprovação";
-    select.value = membro.cargo;
+    select.value = member.cargo;
+
+    elements.searchMessage.textContent =
+      "Solicitação enviada para aprovação dos Fundadores.";
 
   } catch (error) {
     console.error("Erro ao solicitar alteração:", error);
 
-    searchMessage.textContent = error.message;
-    select.disabled = false;
+    elements.searchMessage.textContent = error.message;
+
     button.disabled = false;
+    select.disabled = false;
     button.textContent = "Solicitar alteração";
   }
 }
 
-async function solicitarRemocao(membro, button) {
-  if (!podeSolicitarRemocao(membro)) return;
+async function requestRemoval(member, button) {
+  if (!canRemoveMember(member)) return;
 
-  const confirmar = window.confirm(
-    "Solicitar a remoção de " +
-    (membro.nome || membro.username || "este usuário") +
+  const confirmed = window.confirm(
+    "Deseja solicitar a remoção de " +
+    (member.nome || member.username || "este usuário") +
     " da equipe administrativa?\n\n" +
-    "A conta pessoal será mantida. O cargo será alterado para Usuário somente após aprovação de um fundador."
+    "A conta pessoal será mantida. O cargo será alterado para Usuário somente após aprovação de um Fundador."
   );
 
-  if (!confirmar) return;
+  if (!confirmed) return;
 
   button.disabled = true;
   button.textContent = "Enviando...";
 
   try {
-    const response = await fetch("/api/admin/approvals", {
+    await apiRequest(API_APPROVALS, {
       method: "POST",
-      credentials: "same-origin",
       headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
+        "Content-Type": "application/json"
       },
       body: JSON.stringify({
         tipo: "team_removal",
-        user_id: membro.id
+        user_id: member.id
       })
     });
 
-    const data = await response.json();
+    button.textContent = "Aguardando aprovação";
 
-    if (!response.ok || !data.sucesso) {
-      throw new Error(
-        data.erro || "Não foi possível solicitar a remoção."
-      );
-    }
-
-    searchMessage.textContent =
-      "Solicitação de remoção enviada para aprovação dos Fundadores.";
-
-    message.textContent =
+    elements.searchMessage.textContent =
       "Solicitação de remoção enviada para aprovação.";
-
-    button.textContent = "Remoção aguardando aprovação";
 
   } catch (error) {
     console.error("Erro ao solicitar remoção:", error);
 
-    searchMessage.textContent = error.message;
+    elements.searchMessage.textContent = error.message;
+
     button.disabled = false;
     button.textContent = "Remover da equipe";
   }
 }
 
-async function iniciarPagina() {
+async function initializePage() {
   try {
-    if (
-      !loading ||
-      !page ||
-      !list ||
-      !message ||
-      !refreshButton
-    ) {
-      throw new Error(
-        "A estrutura da página da equipe está incompleta."
-      );
+    for (const [name, element] of Object.entries(elements)) {
+      if (!element) {
+        throw new Error(
+          "Elemento da página não encontrado: " + name
+        );
+      }
     }
 
-    const authResponse = await fetch("/api/auth/me", {
-      credentials: "same-origin",
-      cache: "no-store"
-    });
+    const auth = await apiRequest("/api/auth/me");
 
-    const authData = await authResponse.json();
-
-    if (
-      !authResponse.ok ||
-      !authData.sucesso ||
-      !authData.usuario
-    ) {
+    if (!auth.usuario) {
       window.location.replace("/login.html");
       return;
     }
 
-    currentUserId = authData.usuario.id;
-
+    currentUserId = auth.usuario.id;
     currentRole =
-      authData.usuario.cargo || authData.usuario.role || null;
+      auth.usuario.cargo ||
+      auth.usuario.role ||
+      null;
 
-    const cargosPermitidos = [
-      "founder",
-      "admin",
-      "moderator",
-      "support"
-    ];
-
-    if (!cargosPermitidos.includes(currentRole)) {
-      mostrarErro(
+    if (!["founder", "admin", "moderator", "support"].includes(currentRole)) {
+      showLoadingError(
         "Seu cargo não permite acessar o gerenciamento da equipe."
       );
-      return;
-    }
-
-    loading.hidden = true;
-    page.hidden = false;
-
-    if (ehAdministrador()) {
-      teamSection.hidden = true;
-      searchSection.hidden = false;
-
-      searchMessage.textContent =
-        "Pesquise usuários e solicite cargos de Moderador ou Suporte. Você também pode solicitar a remoção de membros da equipe.";
 
       return;
     }
 
-    if (ehFundador()) {
-      searchSection.hidden = false;
-      teamSection.hidden = false;
+    await loadAvailableRoles();
 
-      await carregarEquipe();
+    elements.loading.hidden = true;
+    elements.page.hidden = false;
+
+    if (isAdmin()) {
+      elements.teamSection.hidden = true;
+
+      elements.searchMessage.textContent =
+        "Pesquise usuários e solicite cargos de Moderador ou Suporte.";
+
+      await loadTeam();
       return;
     }
 
-    searchSection.hidden = true;
-    teamSection.hidden = false;
+    if (!isFounder()) {
+      elements.search.closest(".team-section").hidden = true;
+    }
 
-    message.textContent =
-      "Você tem permissão para visualizar os membros da equipe.";
-
-    await carregarEquipe();
+    await loadTeam();
 
   } catch (error) {
-    console.error("Erro ao iniciar gerenciamento:", error);
+    console.error("Erro ao iniciar a página:", error);
 
-    mostrarErro(
+    showLoadingError(
       error.message ||
-      "Não foi possível verificar seu acesso. Atualize a página."
+      "Não foi possível verificar seu acesso."
     );
   }
 }
 
-refreshButton.addEventListener("click", carregarEquipe);
+elements.refresh.addEventListener("click", loadTeam);
+elements.searchButton.addEventListener("click", searchUsers);
 
-searchButton.addEventListener("click", pesquisarUsuarios);
-
-searchInput.addEventListener("keydown", event => {
+elements.search.addEventListener("keydown", event => {
   if (event.key === "Enter") {
     event.preventDefault();
-    pesquisarUsuarios();
+    searchUsers();
   }
 });
 
-iniciarPagina();
+initializePage();
