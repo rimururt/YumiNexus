@@ -236,7 +236,6 @@
 
       const links = [];
 
-      // Painel administrativo
       if (hasPermission("panel.access")) {
         links.push({
           href: "/admin.html",
@@ -244,10 +243,11 @@
         });
       }
 
-      // Gerenciamento da equipe
+      // Equipe: permite team.view, team.manage ou users.manage.
       if (
         hasPermission("team.view") ||
-        hasPermission("team.manage")
+        hasPermission("team.manage") ||
+        hasPermission("users.manage")
       ) {
         links.push({
           href: "/admin-team.html",
@@ -255,7 +255,6 @@
         });
       }
 
-      // Central de permissões
       if (hasPermission("permissions.manage")) {
         links.push({
           href: "/admin-permissions.html",
@@ -263,7 +262,6 @@
         });
       }
 
-      // Gerenciamento de cargos e aprovações
       // Exclusivo dos Fundadores.
       if (isFounder) {
         links.push({
