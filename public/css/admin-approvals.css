@@ -499,3 +499,58 @@
     flex-direction: column;
   }
 }
+
+/* ========================================
+   FILTRO DO HISTÓRICO
+======================================== */
+
+.approval-logs-filters {
+  margin-top: 20px;
+  margin-bottom: 20px;
+  padding: 15px;
+  border: 1px solid #ffffff12;
+  border-radius: 10px;
+  background: #0f0f1a;
+}
+
+.approval-logs-filters label {
+  color: #c7c3d8;
+  font-weight: 600;
+}
+
+.approval-logs-filters select {
+  width: min(100%, 260px);
+  min-height: 40px;
+  padding: 10px 13px;
+  border: 1px solid #ffffff25;
+  border-radius: 8px;
+  outline: none;
+  background: #151522;
+  color: #f4f0ff;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+
+.approval-logs-filters select:hover {
+  border-color: #a78bfa;
+  background: #1b192b;
+}
+
+.approval-logs-filters select:focus {
+  border-color: #a78bfa;
+  box-shadow: 0 0 0 3px #a78bfa20;
+}
+
+@media (max-width: 650px) {
+  .approval-logs-filters {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .approval-logs-filters select {
+    width: 100%;
+  }
+}
+
