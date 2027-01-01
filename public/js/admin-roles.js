@@ -32,7 +32,7 @@ method,
 credentials: "same-origin",
 cache: "no-store",
 headers: {
-"Accept": "application/json"
+Accept: "application/json"
 }
 };
 
@@ -42,14 +42,7 @@ options.body = JSON.stringify(body);
 }
 
 const response = await fetch(API_URL, options);
-
-let data;
-
-try {
-data = await response.json();
-} catch {
-throw new Error("O servidor retornou uma resposta inválida.");
-}
+const data = await response.json();
 
 if (!response.ok || !data.sucesso) {
 throw new Error(data.erro || "Não foi possível concluir a operação.");
@@ -61,10 +54,7 @@ return data;
 function criarElemento(tag, className, text) {
 const element = document.createElement(tag);
 
-if (className) {
-element.className = className;
-}
-
+if (className) element.className = className;
 if (text !== undefined && text !== null) {
 element.textContent = text;
 }
@@ -77,8 +67,7 @@ const total = elements.permissions.querySelectorAll(
 'input[type="checkbox"]:checked'
 ).length;
 
-elements.permissionCount.textContent =
-"${total} selecionada(s)";
+elements.permissionCount.textContent = "${total} selecionada(s)";
 }
 
 function obterPermissoesSelecionadas() {
@@ -93,17 +82,6 @@ function renderizarPermissoes(selected = []) {
 elements.permissions.replaceChildren();
 
 const selectedSet = new Set(selected);
-
-if (!catalogo.length) {
-elements.permissions.append(
-criarElemento("p", "roles-empty", "Nenhuma permissão encontrada.")
-);
-
-contarPermissoesSelecionadas();
-return;
-
-}
-
 const categories = new Map();
 
 for (const permission of catalogo) {
@@ -135,10 +113,12 @@ for (const permission of permissions) {
   checkbox.type = "checkbox";
   checkbox.value = permission.chave;
   checkbox.checked = selectedSet.has(permission.chave);
-
   checkbox.addEventListener("change", contarPermissoesSelecionadas);
 
-  const content = criarElemento("span", "permission-option-content");
+  const content = criarElemento(
+    "span",
+    "permission-option-content"
+  );
 
   const name = criarElemento(
     "strong",
@@ -160,6 +140,12 @@ for (const permission of permissions) {
 group.append(heading, items);
 elements.permissions.append(group);
 
+}
+
+if (!catalogo.length) {
+elements.permissions.append(
+criarElemento("p", "roles-empty", "Nenhuma permissão encontrada.")
+);
 }
 
 contarPermissoesSelecionadas();
@@ -205,22 +191,18 @@ const editButton = criarElemento(
 );
 
 editButton.type = "button";
-
-editButton.addEventListener("click", () => {
-  iniciarEdicao(role.id);
-});
+editButton.addEventListener("click", () => iniciarEdicao(role.id));
 
 actions.append(editButton);
 
 } else {
-const protectedLabel = criarElemento(
+actions.append(
+criarElemento(
 "span",
 "role-protected",
 "Acesso total protegido"
+)
 );
-
-actions.append(protectedLabel);
-
 }
 
 if (!role.sistema && role.id !== "founder") {
@@ -231,10 +213,7 @@ const deleteButton = criarElemento(
 );
 
 deleteButton.type = "button";
-
-deleteButton.addEventListener("click", () => {
-  excluirCargo(role);
-});
+deleteButton.addEventListener("click", () => excluirCargo(role));
 
 actions.append(deleteButton);
 
@@ -252,9 +231,7 @@ if (!cargos.length) {
 elements.list.append(
 criarElemento("p", "roles-empty", "Nenhum cargo encontrado.")
 );
-
 return;
-
 }
 
 for (const role of cargos) {
@@ -264,6 +241,7 @@ elements.list.append(criarCardCargo(role));
 
 async function carregarCargos() {
 elements.refresh.disabled = true;
+
 mostrarMensagem("Carregando cargos...");
 
 try {
@@ -275,16 +253,14 @@ catalogo = Array.isArray(data.catalogo) ? data.catalogo : [];
 renderizarCargos();
 renderizarPermissoes();
 
-mostrarMensagem("Cargos carregados com sucesso.", "success");
-
 elements.page.hidden = false;
 elements.loading.hidden = true;
 
+mostrarMensagem("Cargos carregados com sucesso.", "success");
+
 } catch (error) {
-mostrarMensagem(error.message, "error");
-
 elements.loading.textContent = error.message;
-
+mostrarMensagem(error.message, "error");
 } finally {
 elements.refresh.disabled = false;
 }
@@ -293,9 +269,7 @@ elements.refresh.disabled = false;
 function iniciarEdicao(roleId) {
 const role = cargos.find(item => item.id === roleId);
 
-if (!role || role.id === "founder") {
-return;
-}
+if (!role || role.id === "founder") return;
 
 elements.roleId.value = role.id;
 elements.name.value = role.nome || "";
@@ -331,17 +305,13 @@ async function salvarCargo(event) {
 event.preventDefault();
 
 const roleId = elements.roleId.value.trim();
-
 const nome = elements.name.value.trim();
 const descricao = elements.description.value.trim();
 const ordem = Number(elements.order.value);
 const permissoes = obterPermissoesSelecionadas();
 
 if (nome.length < 2 || nome.length > 50) {
-mostrarMensagem(
-"O nome deve possuir entre 2 e 50 caracteres.",
-"error"
-);
+mostrarMensagem("O nome deve possuir entre 2 e 50 caracteres.", "error");
 return;
 }
 
@@ -362,21 +332,22 @@ descricao,
 ordem,
 permissoes
 });
-
-  mostrarMensagem("Cargo atualizado com sucesso.", "success");
 } else {
-  await apiRequest("POST", {
-    nome,
-    descricao,
-    ordem,
-    permissoes
-  });
-
-  mostrarMensagem("Cargo criado com sucesso.", "success");
+await apiRequest("POST", {
+nome,
+descricao,
+ordem,
+permissoes
+});
 }
 
 limparFormulario();
 await carregarCargos();
+
+mostrarMensagem(
+  roleId ? "Cargo atualizado com sucesso." : "Cargo criado com sucesso.",
+  "success"
+);
 
 } catch (error) {
 mostrarMensagem(error.message, "error");
@@ -389,18 +360,14 @@ elements.save.textContent = elements.roleId.value
 }
 
 async function excluirCargo(role) {
-if (!role || role.sistema || role.id === "founder") {
-return;
-}
+if (!role || role.sistema || role.id === "founder") return;
 
-const confirmed = window.confirm(
+const confirmado = window.confirm(
 "Deseja realmente excluir o cargo "${role.nome}"?\n\n" +
 "A exclusão não será permitida enquanto houver usuários com esse cargo."
 );
 
-if (!confirmed) {
-return;
-}
+if (!confirmado) return;
 
 try {
 await apiRequest("DELETE", {
@@ -411,19 +378,31 @@ if (elements.roleId.value === role.id) {
   limparFormulario();
 }
 
-mostrarMensagem("Cargo excluído com sucesso.", "success");
-
 await carregarCargos();
+
+mostrarMensagem("Cargo excluído com sucesso.", "success");
 
 } catch (error) {
 mostrarMensagem(error.message, "error");
 }
 }
 
+function iniciarPagina() {
+const missing = Object.entries(elements)
+.filter(([, element]) => !element)
+.map(([name]) => name);
+
+if (missing.length) {
+elements.loading.textContent =
+"Elementos ausentes na página: " + missing.join(", ");
+return;
+}
+
 elements.form.addEventListener("submit", salvarCargo);
-
 elements.cancel.addEventListener("click", limparFormulario);
-
 elements.refresh.addEventListener("click", carregarCargos);
 
 carregarCargos();
+}
+
+iniciarPagina();
