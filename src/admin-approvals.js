@@ -7,8 +7,6 @@ const FOUNDERS = [
   "9dca08fc-f00b-4125-b94e-46e2f6f4db28"
 ];
 
-const BASIC_ROLES = ["admin", "moderator", "support"];
-
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -141,21 +139,6 @@ async function criarSolicitacao(request, env, user) {
       }, 404);
     }
 
-    // Administradores só podem solicitar os cargos básicos.
-    // Cargos personalizados são atribuídos por solicitação de fundador.
-    if (
-      !isFounder(user) &&
-      (
-        user.role !== "admin" ||
-        !BASIC_ROLES.includes(roleId)
-      )
-    ) {
-      return json({
-        sucesso: false,
-        erro: "Somente os Fundadores podem atribuir cargos personalizados."
-      }, 403);
-    }
-
     const target = await env.DB.prepare(`
       SELECT id, display_name, role
       FROM users
@@ -229,19 +212,6 @@ async function criarSolicitacao(request, env, user) {
         sucesso: false,
         erro: "O cargo atual do membro não foi encontrado."
       }, 400);
-    }
-
-    if (
-      !isFounder(user) &&
-      (
-        user.role !== "admin" ||
-        !["moderator", "support"].includes(target.role)
-      )
-    ) {
-      return json({
-        sucesso: false,
-        erro: "Você não pode solicitar a remoção deste cargo."
-      }, 403);
     }
 
     payload = {
@@ -608,6 +578,7 @@ async function avaliarSolicitacao(request, env, founder) {
       }
 
       const previousRole = payload.cargo_anterior;
+
       const target = await env.DB.prepare(`
         SELECT id, role
         FROM users
@@ -892,38 +863,4 @@ export async function handleAdminApprovals(request, env) {
       return await criarSolicitacao(request, env, user);
     }
 
-    if (!isFounder(user)) {
-      return json({
-        sucesso: false,
-        erro: "Somente os Fundadores podem consultar e avaliar solicitações."
-      }, 403);
-    }
-
-    if (request.method === "GET") {
-      const url = new URL(request.url);
-
-      if (url.searchParams.get("view") === "logs") {
-        return await listarLogs(env);
-      }
-
-      return await listarSolicitacoes(env);
-    }
-
-    if (request.method === "PATCH") {
-      return await avaliarSolicitacao(request, env, user);
-    }
-
-    return json({
-      sucesso: false,
-      erro: "Método não permitido."
-    }, 405);
-
-  } catch (error) {
-    console.error("Erro no sistema de aprovações:", error);
-
-    return json({
-      sucesso: false,
-      erro: "Erro interno no sistema de aprovações."
-    }, 500);
-  }
-}
+    
