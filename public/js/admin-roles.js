@@ -48,7 +48,9 @@ let data;
 try {
 data = await response.json();
 } catch {
-throw new Error("O servidor retornou uma resposta inválida (${response.status}).");
+throw new Error(
+"O servidor retornou uma resposta inválida (${response.status})."
+);
 }
 
 if (!response.ok || !data.sucesso) {
