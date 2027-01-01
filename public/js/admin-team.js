@@ -50,12 +50,16 @@ function isFounder() {
 function canViewTeam() {
   return (
     hasPermission("team.view") ||
-    hasPermission("team.manage")
+    hasPermission("team.manage") ||
+    hasPermission("users.manage")
   );
 }
 
 function canManageTeam() {
-  return hasPermission("team.manage");
+  return (
+    hasPermission("team.manage") ||
+    hasPermission("users.manage")
+  );
 }
 
 function canSearchUsers() {
@@ -110,31 +114,29 @@ async function loadAvailableRoles() {
     user: "Usuário"
   };
 
-  if (!isFounder()) {
-    availableRoles = [
-      { id: "admin", nome: "Administrador" },
-      { id: "moderator", nome: "Moderador" },
-      { id: "support", nome: "Suporte" }
-    ];
+  availableRoles = [
+    { id: "admin", nome: "Administrador" },
+    { id: "moderator", nome: "Moderador" },
+    { id: "support", nome: "Suporte" }
+  ];
 
-    return;
-  }
+  if (isFounder()) {
+    const data = await apiRequest(API_ROLES);
 
-  const data = await apiRequest(API_ROLES);
+    if (!Array.isArray(data.cargos)) {
+      throw new Error("Não foi possível carregar os cargos.");
+    }
 
-  if (!Array.isArray(data.cargos)) {
-    throw new Error("Não foi possível carregar os cargos.");
-  }
+    availableRoles = data.cargos
+      .filter(role => role.id && role.id !== "founder")
+      .map(role => ({
+        id: role.id,
+        nome: role.nome || role.id
+      }));
 
-  availableRoles = data.cargos
-    .filter(role => role.id && role.id !== "founder")
-    .map(role => ({
-      id: role.id,
-      nome: role.nome || role.id
-    }));
-
-  for (const role of data.cargos) {
-    roleNames[role.id] = role.nome || role.id;
+    for (const role of data.cargos) {
+      roleNames[role.id] = role.nome || role.id;
+    }
   }
 }
 
@@ -153,8 +155,6 @@ function canRemoveMember(member) {
   if (!canChangeMember(member)) return false;
   if (member.cargo === "user") return false;
 
-  // Cargos personalizados e administradores só podem
-  // ter remoção solicitada por um Fundador.
   if (
     !isFounder() &&
     !["moderator", "support"].includes(member.cargo)
@@ -433,13 +433,6 @@ async function requestRoleChange(member, select, button) {
 
   if (newRole === member.cargo) return;
 
-  if (!isFounder() && !["admin", "moderator", "support"].includes(newRole)) {
-    elements.searchMessage.textContent =
-      "Seu cargo não pode atribuir esse cargo.";
-
-    return;
-  }
-
   button.disabled = true;
   select.disabled = true;
   button.textContent = "Enviando...";
@@ -537,7 +530,11 @@ async function initializePage() {
 
     const access = await apiRequest(API_ACCESS);
 
-    currentRole = access.cargo || auth.usuario.cargo || auth.usuario.role || null;
+    currentRole =
+      access.cargo ||
+      auth.usuario.cargo ||
+      auth.usuario.role ||
+      null;
 
     permissions = Array.isArray(access.permissoes)
       ? access.permissoes
@@ -564,7 +561,8 @@ async function initializePage() {
     elements.loading.hidden = true;
     elements.page.hidden = false;
 
-    const searchSection = elements.search?.closest(".team-section");
+    const searchSection =
+      elements.search?.closest(".team-section");
 
     if (searchSection) {
       searchSection.hidden = !canSearchUsers();
