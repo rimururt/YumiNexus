@@ -310,14 +310,28 @@ async function criarSolicitacao(request, env, user) {
   }
 
   try {
-    const pending = await env.DB.prepare(`
-      SELECT id
-      FROM admin_approval_requests
-      WHERE status = 'pending'
-        AND request_type = ?
-        AND target_user_id IS ?
-      LIMIT 1
-    `).bind(tipo, targetUserId).first();
+    const pending = tipo === "module_access"
+      ? await env.DB.prepare(`
+          SELECT id
+          FROM admin_approval_requests
+          WHERE status = 'pending'
+            AND request_type = ?
+            AND target_user_id = ?
+            AND json_extract(payload_json, '$.module_id') = ?
+          LIMIT 1
+        `).bind(
+          tipo,
+          targetUserId,
+          payload.module_id
+        ).first()
+      : await env.DB.prepare(`
+          SELECT id
+          FROM admin_approval_requests
+          WHERE status = 'pending'
+            AND request_type = ?
+            AND target_user_id IS ?
+          LIMIT 1
+        `).bind(tipo, targetUserId).first();
 
     if (pending) {
       return json({
@@ -568,6 +582,7 @@ async function avaliarSolicitacao(request, env, founder) {
       if (
         !payload.user_id ||
         !payload.cargo_anterior ||
+        payload.user_id !== approval.target_user_id ||
         FOUNDERS.includes(payload.user_id) ||
         payload.user_id === founder.id
       ) {
@@ -665,7 +680,8 @@ async function avaliarSolicitacao(request, env, founder) {
       if (
         typeof payload.active !== "boolean" ||
         !payload.user_id ||
-        !payload.module_id
+        !payload.module_id ||
+        payload.user_id !== approval.target_user_id
       ) {
         return json({
           sucesso: false,
