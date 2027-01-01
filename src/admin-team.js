@@ -57,11 +57,11 @@ export async function handleAdminTeam(request, env) {
   }
 
   // LISTAR EQUIPE
-  // team.manage também permite visualizar a equipe.
   if (request.method === "GET") {
     const canView =
       access.permissions.includes("team.view") ||
-      access.permissions.includes("team.manage");
+      access.permissions.includes("team.manage") ||
+      access.permissions.includes("users.manage");
 
     if (!canView) {
       return json({
