@@ -57,8 +57,13 @@ export async function handleAdminTeam(request, env) {
   }
 
   // LISTAR EQUIPE
+  // team.manage também permite visualizar a equipe.
   if (request.method === "GET") {
-    if (!access.permissions.includes("team.view")) {
+    const canView =
+      access.permissions.includes("team.view") ||
+      access.permissions.includes("team.manage");
+
+    if (!canView) {
       return json({
         sucesso: false,
         erro: "Você não tem permissão para visualizar a equipe."
@@ -116,12 +121,12 @@ export async function handleAdminTeam(request, env) {
   // SOLICITAR ALTERAÇÃO DE CARGO
   if (request.method === "PATCH") {
     if (
-      !isFounder(user) ||
-      !access.permissions.includes("team.manage")
+      !access.permissions.includes("team.manage") ||
+      !isFounder(user)
     ) {
       return json({
         sucesso: false,
-        erro: "Somente os Fundadores podem gerenciar a equipe."
+        erro: "Somente os Fundadores podem utilizar esta operação."
       }, 403);
     }
 
@@ -165,7 +170,6 @@ export async function handleAdminTeam(request, env) {
     }
 
     try {
-      // Confere se o cargo existe no cadastro de cargos.
       const role = await env.DB.prepare(`
         SELECT id, name, is_system
         FROM admin_roles
