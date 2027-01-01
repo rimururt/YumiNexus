@@ -2,6 +2,7 @@
 const API_TEAM = "/api/admin/team";
 const API_USERS = "/api/admin/users";
 const API_ROLES = "/api/admin/roles";
+const API_ACCESS = "/api/admin/access";
 const API_APPROVALS = "/api/admin/approvals";
 
 const elements = {
@@ -19,6 +20,7 @@ const elements = {
 
 let currentUserId = null;
 let currentRole = null;
+let permissions = [];
 let availableRoles = [];
 let roleNames = {};
 
@@ -37,20 +39,36 @@ function showLoadingError(message) {
   elements.page.hidden = true;
 }
 
+function hasPermission(permission) {
+  return permissions.includes(permission);
+}
+
 function isFounder() {
   return currentRole === "founder";
 }
 
-function isAdmin() {
-  return currentRole === "admin";
+function canViewTeam() {
+  return (
+    hasPermission("team.view") ||
+    hasPermission("team.manage")
+  );
 }
 
 function canManageTeam() {
-  return isFounder() || isAdmin();
+  return hasPermission("team.manage");
 }
 
-function getRoleName(roleId) {
-  return roleNames[roleId] || roleId || "Usuário";
+function canSearchUsers() {
+  return hasPermission("users.view");
+}
+
+function getRoleName(roleId, member = null) {
+  return (
+    member?.cargo_nome ||
+    roleNames[roleId] ||
+    roleId ||
+    "Usuário"
+  );
 }
 
 async function apiRequest(url, options = {}) {
@@ -64,7 +82,15 @@ async function apiRequest(url, options = {}) {
     }
   });
 
-  const data = await response.json();
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(
+      "O servidor retornou uma resposta inválida."
+    );
+  }
 
   if (!response.ok || !data.sucesso) {
     throw new Error(
@@ -76,19 +102,20 @@ async function apiRequest(url, options = {}) {
 }
 
 async function loadAvailableRoles() {
+  roleNames = {
+    founder: "Fundador",
+    admin: "Administrador",
+    moderator: "Moderador",
+    support: "Suporte",
+    user: "Usuário"
+  };
+
   if (!isFounder()) {
     availableRoles = [
+      { id: "admin", nome: "Administrador" },
       { id: "moderator", nome: "Moderador" },
       { id: "support", nome: "Suporte" }
     ];
-
-    roleNames = {
-      founder: "Fundador",
-      admin: "Administrador",
-      moderator: "Moderador",
-      support: "Suporte",
-      user: "Usuário"
-    };
 
     return;
   }
@@ -96,21 +123,15 @@ async function loadAvailableRoles() {
   const data = await apiRequest(API_ROLES);
 
   if (!Array.isArray(data.cargos)) {
-    throw new Error("A API não retornou a lista de cargos.");
+    throw new Error("Não foi possível carregar os cargos.");
   }
 
   availableRoles = data.cargos
     .filter(role => role.id && role.id !== "founder")
     .map(role => ({
       id: role.id,
-      nome: role.nome || role.id,
-      sistema: role.sistema === true
+      nome: role.nome || role.id
     }));
-
-  roleNames = {
-    founder: "Fundador",
-    user: "Usuário"
-  };
 
   for (const role of data.cargos) {
     roleNames[role.id] = role.nome || role.id;
@@ -120,6 +141,7 @@ async function loadAvailableRoles() {
 function canChangeMember(member) {
   if (!canManageTeam()) return false;
   if (!member) return false;
+  if (!member.id) return false;
   if (member.id === currentUserId) return false;
   if (member.cargo === "founder") return false;
   if (member.protegido === true) return false;
@@ -128,10 +150,19 @@ function canChangeMember(member) {
 }
 
 function canRemoveMember(member) {
-  return (
-    canChangeMember(member) &&
-    member.cargo !== "user"
-  );
+  if (!canChangeMember(member)) return false;
+  if (member.cargo === "user") return false;
+
+  // Cargos personalizados e administradores só podem
+  // ter remoção solicitada por um Fundador.
+  if (
+    !isFounder() &&
+    !["moderator", "support"].includes(member.cargo)
+  ) {
+    return false;
+  }
+
+  return true;
 }
 
 function createRoleSelector(member) {
@@ -143,9 +174,10 @@ function createRoleSelector(member) {
   );
 
   const currentOption = document.createElement("option");
+
   currentOption.value = member.cargo || "user";
   currentOption.textContent =
-    "Cargo atual: " + getRoleName(member.cargo || "user");
+    "Cargo atual: " + getRoleName(member.cargo, member);
 
   select.appendChild(currentOption);
 
@@ -153,6 +185,7 @@ function createRoleSelector(member) {
     if (role.id === member.cargo) continue;
 
     const option = document.createElement("option");
+
     option.value = role.id;
     option.textContent = role.nome;
 
@@ -197,7 +230,7 @@ function renderMember(member) {
     createElement(
       "span",
       "team-member-role",
-      "Cargo atual: " + getRoleName(member.cargo)
+      "Cargo atual: " + getRoleName(member.cargo, member)
     )
   );
 
@@ -211,7 +244,10 @@ function renderMember(member) {
     );
   }
 
-  if (member.cargo === "founder" || member.protegido === true) {
+  if (
+    member.cargo === "founder" ||
+    member.protegido === true
+  ) {
     controls.appendChild(
       createElement(
         "span",
@@ -227,7 +263,7 @@ function renderMember(member) {
         "Sua própria conta"
       )
     );
-  } else if (canManageTeam()) {
+  } else if (canChangeMember(member)) {
     const select = createRoleSelector(member);
 
     const saveButton = createElement(
@@ -240,7 +276,8 @@ function renderMember(member) {
     saveButton.disabled = true;
 
     select.addEventListener("change", () => {
-      saveButton.disabled = select.value === member.cargo;
+      saveButton.disabled =
+        select.value === (member.cargo || "user");
     });
 
     saveButton.addEventListener("click", () => {
@@ -322,6 +359,13 @@ async function loadTeam() {
 }
 
 async function searchUsers() {
+  if (!canSearchUsers()) {
+    elements.searchMessage.textContent =
+      "Seu cargo não possui a permissão de visualizar usuários.";
+
+    return;
+  }
+
   const term = elements.search.value.trim();
 
   if (term.length < 2) {
@@ -389,12 +433,9 @@ async function requestRoleChange(member, select, button) {
 
   if (newRole === member.cargo) return;
 
-  if (
-    !isFounder() &&
-    !["moderator", "support"].includes(newRole)
-  ) {
+  if (!isFounder() && !["admin", "moderator", "support"].includes(newRole)) {
     elements.searchMessage.textContent =
-      "Seu cargo não pode atribuir esse tipo de cargo.";
+      "Seu cargo não pode atribuir esse cargo.";
 
     return;
   }
@@ -417,7 +458,7 @@ async function requestRoleChange(member, select, button) {
     });
 
     button.textContent = "Aguardando aprovação";
-    select.value = member.cargo;
+    select.value = member.cargo || "user";
 
     elements.searchMessage.textContent =
       "Solicitação enviada para aprovação dos Fundadores.";
@@ -493,14 +534,26 @@ async function initializePage() {
     }
 
     currentUserId = auth.usuario.id;
-    currentRole =
-      auth.usuario.cargo ||
-      auth.usuario.role ||
-      null;
 
-    if (!["founder", "admin", "moderator", "support"].includes(currentRole)) {
+    const access = await apiRequest(API_ACCESS);
+
+    currentRole = access.cargo || auth.usuario.cargo || auth.usuario.role || null;
+
+    permissions = Array.isArray(access.permissoes)
+      ? access.permissoes
+      : [];
+
+    if (!permissions.includes("panel.access")) {
       showLoadingError(
-        "Seu cargo não permite acessar o gerenciamento da equipe."
+        "Seu cargo não possui acesso ao painel administrativo."
+      );
+
+      return;
+    }
+
+    if (!canViewTeam() && !canSearchUsers()) {
+      showLoadingError(
+        "Seu cargo não possui permissão para visualizar ou gerenciar a equipe."
       );
 
       return;
@@ -511,21 +564,27 @@ async function initializePage() {
     elements.loading.hidden = true;
     elements.page.hidden = false;
 
-    if (isAdmin()) {
-      elements.teamSection.hidden = true;
+    const searchSection = elements.search?.closest(".team-section");
 
+    if (searchSection) {
+      searchSection.hidden = !canSearchUsers();
+    }
+
+    elements.teamSection.hidden = !canViewTeam();
+
+    if (!canManageTeam()) {
+      elements.message.textContent =
+        "Você possui acesso de visualização à equipe.";
+    }
+
+    if (!canSearchUsers() && elements.searchMessage) {
       elements.searchMessage.textContent =
-        "Pesquise usuários e solicite cargos de Moderador ou Suporte.";
+        "Seu cargo não possui permissão para pesquisar usuários.";
+    }
 
+    if (canViewTeam()) {
       await loadTeam();
-      return;
     }
-
-    if (!isFounder()) {
-      elements.search.closest(".team-section").hidden = true;
-    }
-
-    await loadTeam();
 
   } catch (error) {
     console.error("Erro ao iniciar a página:", error);
@@ -538,13 +597,18 @@ async function initializePage() {
 }
 
 elements.refresh.addEventListener("click", loadTeam);
-elements.searchButton.addEventListener("click", searchUsers);
 
-elements.search.addEventListener("keydown", event => {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    searchUsers();
-  }
-});
+if (elements.searchButton) {
+  elements.searchButton.addEventListener("click", searchUsers);
+}
+
+if (elements.search) {
+  elements.search.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      searchUsers();
+    }
+  });
+}
 
 initializePage();
