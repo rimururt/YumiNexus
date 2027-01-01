@@ -108,6 +108,30 @@
         background: #a78bfa22;
       }
 
+      .yumi-sidebar-logout {
+        display: block;
+        width: 100%;
+        margin-top: 30px;
+        padding: 12px;
+        border: 1px solid #ff6b6b55;
+        border-radius: 8px;
+        background: #ff6b6b12;
+        color: #ff9b9b;
+        font-size: 14px;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .yumi-sidebar-logout:hover {
+        background: #ff6b6b25;
+        color: #ffd0d0;
+      }
+
+      .yumi-sidebar-logout:disabled {
+        opacity: .6;
+        cursor: wait;
+      }
+
       @media (min-width: 1100px) {
         .yumi-menu-toggle {
           position: fixed;
@@ -165,12 +189,23 @@
       <span class="yumi-sidebar-label">ADMINISTRAÇÃO</span>
       <div id="yumi-admin-links"></div>
     </div>
+
+    <span class="yumi-sidebar-label">CONTA</span>
+
+    <button
+      class="yumi-sidebar-logout"
+      id="yumi-sidebar-logout"
+      type="button"
+    >
+      ↪ Sair da conta
+    </button>
   `;
 
   document.body.prepend(overlay);
   document.body.prepend(sidebar);
 
   const closeButton = sidebar.querySelector(".yumi-sidebar-close");
+  const logoutButton = sidebar.querySelector("#yumi-sidebar-logout");
 
   function openMenu() {
     document.body.classList.add("yumi-menu-open");
@@ -197,6 +232,35 @@
 
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") closeMenu();
+  });
+
+  logoutButton.addEventListener("click", async () => {
+    if (logoutButton.disabled) return;
+
+    logoutButton.disabled = true;
+    logoutButton.textContent = "Saindo...";
+
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        throw new Error("Não foi possível encerrar a sessão.");
+      }
+
+      window.location.replace("/login.html");
+
+    } catch (error) {
+      console.error("Erro ao sair da conta:", error);
+
+      logoutButton.disabled = false;
+      logoutButton.textContent = "↪ Sair da conta";
+
+      alert("Não foi possível sair da conta. Tente novamente.");
+    }
   });
 
   const currentPath =
@@ -243,7 +307,6 @@
         });
       }
 
-      // Equipe: permite team.view, team.manage ou users.manage.
       if (
         hasPermission("team.view") ||
         hasPermission("team.manage") ||
@@ -262,7 +325,6 @@
         });
       }
 
-      // Exclusivo dos Fundadores.
       if (isFounder) {
         links.push({
           href: "/admin-roles.html",
