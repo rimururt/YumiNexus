@@ -50,19 +50,22 @@ async function authorize(request, env) {
     };
   }
 
-  const access = await getAdminAccessFromDB(user, env);
+  // Fundadores autorizados possuem acesso total.
+  if (!isFounder(user)) {
+    const access = await getAdminAccessFromDB(user, env);
 
-  if (
-    !access.authorized ||
-    !access.permissions.includes("permissions.manage")
-  ) {
-    return {
-      ok: false,
-      response: json({
-        sucesso: false,
-        erro: "Seu cargo não permite gerenciar permissões."
-      }, 403)
-    };
+    if (
+      !access.authorized ||
+      !access.permissions.includes("permissions.manage")
+    ) {
+      return {
+        ok: false,
+        response: json({
+          sucesso: false,
+          erro: "Seu cargo não permite gerenciar permissões."
+        }, 403)
+      };
+    }
   }
 
   return { ok: true, user };
