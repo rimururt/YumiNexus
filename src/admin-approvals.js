@@ -863,4 +863,45 @@ export async function handleAdminApprovals(request, env) {
       return await criarSolicitacao(request, env, user);
     }
 
-    
+    // Somente os Fundadores podem visualizar e avaliar solicitações.
+    if (
+      request.method === "GET" ||
+      request.method === "PATCH"
+    ) {
+      if (!isFounder(user)) {
+        return json({
+          sucesso: false,
+          erro: "Somente os Fundadores podem acessar as aprovações."
+        }, 403);
+      }
+    }
+
+    if (request.method === "GET") {
+      const url = new URL(request.url);
+      const view = url.searchParams.get("view");
+
+      if (view === "logs") {
+        return await listarLogs(env);
+      }
+
+      return await listarSolicitacoes(env);
+    }
+
+    if (request.method === "PATCH") {
+      return await avaliarSolicitacao(request, env, user);
+    }
+
+    return json({
+      sucesso: false,
+      erro: "Método não permitido."
+    }, 405);
+
+  } catch (error) {
+    console.error("Erro no painel de aprovações:", error);
+
+    return json({
+      sucesso: false,
+      erro: "Não foi possível processar a solicitação."
+    }, 500);
+  }
+}
