@@ -1,5 +1,6 @@
 
 import { handleAuth } from "./auth.js";
+import { handlePasswordReset } from "./password-reset.js";
 import { getAuthenticatedUser } from "./security.js";
 import { getAdminAccessFromDB } from "./admin-access.js";
 import { handleModuleAdmin } from "./module-admin.js";
@@ -135,6 +136,11 @@ async function updateUsername(request, env, user) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    // RECUPERAÇÃO DE SENHA
+    if (url.pathname.startsWith("/api/auth/password-reset/")) {
+      return handlePasswordReset(request, env);
+    }
 
     // AUTENTICAÇÃO
     if (url.pathname.startsWith("/api/auth/")) {
