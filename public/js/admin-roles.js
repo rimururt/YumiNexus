@@ -42,7 +42,14 @@ options.body = JSON.stringify(body);
 }
 
 const response = await fetch(API_URL, options);
-const data = await response.json();
+
+let data;
+
+try {
+data = await response.json();
+} catch {
+throw new Error("O servidor retornou uma resposta inválida (${response.status}).");
+}
 
 if (!response.ok || !data.sucesso) {
 throw new Error(data.erro || "Não foi possível concluir a operação.");
@@ -55,6 +62,7 @@ function criarElemento(tag, className, text) {
 const element = document.createElement(tag);
 
 if (className) element.className = className;
+
 if (text !== undefined && text !== null) {
 element.textContent = text;
 }
@@ -97,11 +105,10 @@ categories.get(category).push(permission);
 
 for (const [category, permissions] of categories) {
 const group = criarElemento("div", "permission-group");
-
 const heading = criarElemento(
-  "h4",
-  "permission-group-title",
-  category
+"h4",
+"permission-group-title",
+category
 );
 
 const items = criarElemento("div", "permission-group-items");
@@ -241,7 +248,6 @@ elements.list.append(criarCardCargo(role));
 
 async function carregarCargos() {
 elements.refresh.disabled = true;
-
 mostrarMensagem("Carregando cargos...");
 
 try {
@@ -311,7 +317,10 @@ const ordem = Number(elements.order.value);
 const permissoes = obterPermissoesSelecionadas();
 
 if (nome.length < 2 || nome.length > 50) {
-mostrarMensagem("O nome deve possuir entre 2 e 50 caracteres.", "error");
+mostrarMensagem(
+"O nome deve possuir entre 2 e 50 caracteres.",
+"error"
+);
 return;
 }
 
@@ -345,7 +354,9 @@ limparFormulario();
 await carregarCargos();
 
 mostrarMensagem(
-  roleId ? "Cargo atualizado com sucesso." : "Cargo criado com sucesso.",
+  roleId
+    ? "Cargo atualizado com sucesso."
+    : "Cargo criado com sucesso.",
   "success"
 );
 
