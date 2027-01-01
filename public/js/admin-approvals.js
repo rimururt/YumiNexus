@@ -332,19 +332,31 @@ function renderLogs() {
 
   container.replaceChildren();
 
-  if (!logs.length) {
+  const logFilter = document.getElementById("approval-log-filter");
+  const filter = logFilter ? logFilter.value : "all";
+
+  const filteredLogs = logs.filter(log => {
+    if (filter === "all") return true;
+    if (filter === "created") return log.acao === "request_created";
+    if (filter === "approved") return log.acao === "approved";
+    if (filter === "rejected") return log.acao === "rejected";
+
+    return true;
+  });
+
+  if (!filteredLogs.length) {
     container.appendChild(
       createElement(
         "div",
         "approval-empty",
-        "Nenhum registro administrativo encontrado."
+        "Nenhum registro encontrado para este filtro."
       )
     );
 
     return;
   }
 
-  logs.forEach(log => {
+  filteredLogs.forEach(log => {
     const card = createElement("article", "approval-log-card");
 
     const header = createElement("div", "approval-log-header");
@@ -637,6 +649,12 @@ async function reviewRequest(
 async function initialize() {
   elements.refresh.addEventListener("click", loadApprovals);
   elements.filter.addEventListener("change", renderRequests);
+
+  const logFilter = document.getElementById("approval-log-filter");
+
+  if (logFilter) {
+    logFilter.addEventListener("change", renderLogs);
+  }
 
   const refreshLogs = document.getElementById("refresh-logs");
 
