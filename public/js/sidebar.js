@@ -3,116 +3,119 @@
 
   const STYLE_ID = "yumi-shared-sidebar-style";
 
-  const style = document.createElement("style");
-  style.id = STYLE_ID;
-  style.textContent = `
-    .yumi-menu-toggle {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      z-index: 80;
-      width: 42px;
-      height: 42px;
-      border: 1px solid #ffffff25;
-      border-radius: 9px;
-      background: #151522;
-      color: #fff;
-      font-size: 22px;
-      cursor: pointer;
-    }
+  if (!document.getElementById(STYLE_ID)) {
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
 
-    .yumi-sidebar-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 90;
-      background: #0009;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity .2s;
-    }
-
-    .yumi-sidebar {
-      position: fixed;
-      z-index: 100;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      width: 270px;
-      padding: 25px 18px;
-      overflow-y: auto;
-      background: #11111e;
-      border-right: 1px solid #ffffff15;
-      transform: translateX(-100%);
-      transition: transform .25s ease;
-      color: #f5f3ff;
-      font-family: Arial, sans-serif;
-    }
-
-    body.yumi-menu-open .yumi-sidebar {
-      transform: translateX(0);
-    }
-
-    body.yumi-menu-open .yumi-sidebar-overlay {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .yumi-sidebar-brand {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 35px;
-      font-weight: 800;
-      letter-spacing: 2px;
-    }
-
-    .yumi-sidebar-brand span {
-      color: #a78bfa;
-    }
-
-    .yumi-sidebar-close {
-      border: 0;
-      background: transparent;
-      color: white;
-      font-size: 25px;
-      cursor: pointer;
-    }
-
-    .yumi-sidebar-label {
-      display: block;
-      margin: 22px 10px 9px;
-      color: #89869f;
-      font-size: 10px;
-      font-weight: bold;
-      letter-spacing: 1.5px;
-    }
-
-    .yumi-sidebar a {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px;
-      margin: 4px 0;
-      border-radius: 8px;
-      color: #c7c3d8;
-      font-size: 14px;
-      text-decoration: none;
-    }
-
-    .yumi-sidebar a:hover,
-    .yumi-sidebar a.active {
-      color: white;
-      background: #a78bfa22;
-    }
-
-    @media (min-width: 1100px) {
+    style.textContent = `
       .yumi-menu-toggle {
         position: fixed;
+        top: 16px;
+        left: 16px;
+        z-index: 80;
+        width: 42px;
+        height: 42px;
+        border: 1px solid #ffffff25;
+        border-radius: 9px;
+        background: #151522;
+        color: #fff;
+        font-size: 22px;
+        cursor: pointer;
       }
-    }
-  `;
 
-  document.head.appendChild(style);
+      .yumi-sidebar-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        background: #0009;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .2s;
+      }
+
+      .yumi-sidebar {
+        position: fixed;
+        z-index: 100;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 270px;
+        padding: 25px 18px;
+        overflow-y: auto;
+        background: #11111e;
+        border-right: 1px solid #ffffff15;
+        transform: translateX(-100%);
+        transition: transform .25s ease;
+        color: #f5f3ff;
+        font-family: Arial, sans-serif;
+      }
+
+      body.yumi-menu-open .yumi-sidebar {
+        transform: translateX(0);
+      }
+
+      body.yumi-menu-open .yumi-sidebar-overlay {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .yumi-sidebar-brand {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 35px;
+        font-weight: 800;
+        letter-spacing: 2px;
+      }
+
+      .yumi-sidebar-brand span {
+        color: #a78bfa;
+      }
+
+      .yumi-sidebar-close {
+        border: 0;
+        background: transparent;
+        color: white;
+        font-size: 25px;
+        cursor: pointer;
+      }
+
+      .yumi-sidebar-label {
+        display: block;
+        margin: 22px 10px 9px;
+        color: #89869f;
+        font-size: 10px;
+        font-weight: bold;
+        letter-spacing: 1.5px;
+      }
+
+      .yumi-sidebar a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        margin: 4px 0;
+        border-radius: 8px;
+        color: #c7c3d8;
+        font-size: 14px;
+        text-decoration: none;
+      }
+
+      .yumi-sidebar a:hover,
+      .yumi-sidebar a.active {
+        color: white;
+        background: #a78bfa22;
+      }
+
+      @media (min-width: 1100px) {
+        .yumi-menu-toggle {
+          position: fixed;
+        }
+      }
+    `;
+
+    document.head.appendChild(style);
+  }
 
   const oldSidebar = document.getElementById("sidebar");
   const oldOverlay = document.getElementById("sidebar-overlay");
@@ -195,10 +198,12 @@
     if (event.key === "Escape") closeMenu();
   });
 
-  const currentPath = window.location.pathname.replace(/\/$/, "") || "/";
+  const currentPath =
+    window.location.pathname.replace(/\/$/, "") || "/";
 
   sidebar.querySelectorAll("a").forEach(link => {
-    const linkPath = new URL(link.href).pathname.replace(/\/$/, "") || "/";
+    const linkPath =
+      new URL(link.href).pathname.replace(/\/$/, "") || "/";
 
     if (linkPath === currentPath) {
       link.classList.add("active");
@@ -263,7 +268,13 @@
         });
       }
 
+      // Gerenciamento de cargos: somente Fundadores.
       if (isFounder) {
+        links.push({
+          href: "/admin-roles.html",
+          label: "♜ Cargos e permissões"
+        });
+
         links.push({
           href: "/admin-approvals.html",
           label: "▤ Aprovações"
@@ -275,12 +286,15 @@
       const container = document.getElementById("yumi-admin-links");
       const section = document.getElementById("yumi-admin-navigation");
 
+      if (!container || !section) return;
+
       links.forEach(item => {
         const link = document.createElement("a");
         link.href = item.href;
         link.textContent = item.label;
 
-        const linkPath = new URL(link.href).pathname.replace(/\/$/, "");
+        const linkPath =
+          new URL(link.href).pathname.replace(/\/$/, "");
 
         if (linkPath === currentPath) {
           link.classList.add("active");
@@ -293,7 +307,10 @@
       section.hidden = false;
 
     } catch (error) {
-      console.error("Erro ao carregar menu administrativo:", error);
+      console.error(
+        "Erro ao carregar menu administrativo:",
+        error
+      );
     }
   }
 
