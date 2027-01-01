@@ -50,7 +50,6 @@ async function authorize(request, env) {
     };
   }
 
-  // Fundadores autorizados possuem acesso total.
   if (!isFounder(user)) {
     const access = await getAdminAccessFromDB(user, env);
 
@@ -91,11 +90,7 @@ async function listarPermissoes(env) {
       `).all(),
 
       env.DB.prepare(`
-        SELECT
-          user_id,
-          module_id,
-          active,
-          expires_at
+        SELECT user_id, module_id, active, expires_at
         FROM user_module_access
       `).all()
     ]);
@@ -223,13 +218,14 @@ async function solicitarAlteracao(request, env, user) {
       WHERE status = 'pending'
         AND request_type = 'module_access'
         AND target_user_id = ?
+        AND json_extract(payload_json, '$.module_id') = ?
       LIMIT 1
-    `).bind(userId).first();
+    `).bind(userId, moduleId).first();
 
     if (pending) {
       return json({
         sucesso: false,
-        erro: "Já existe uma solicitação de permissão pendente para este usuário."
+        erro: "Já existe uma solicitação pendente para este usuário e módulo."
       }, 409);
     }
 
