@@ -119,6 +119,17 @@ async function criarSolicitacao(request, env, user) {
       }, 400);
     }
 
+    // Administradores só podem solicitar Moderador ou Suporte.
+    if (
+      !isFounder(user) &&
+      !["moderator", "support"].includes(roleId)
+    ) {
+      return json({
+        sucesso: false,
+        erro: "Administradores só podem solicitar os cargos de Moderador ou Suporte."
+      }, 403);
+    }
+
     if (
       FOUNDERS.includes(userId) ||
       userId === user.id ||
@@ -151,6 +162,14 @@ async function criarSolicitacao(request, env, user) {
         sucesso: false,
         erro: "Membro não encontrado ou protegido."
       }, 404);
+    }
+
+    // Administradores só podem solicitar alterações para usuários comuns.
+    if (!isFounder(user) && target.role !== "user") {
+      return json({
+        sucesso: false,
+        erro: "Administradores só podem solicitar alterações para usuários comuns."
+      }, 403);
     }
 
     if (target.role === roleId) {
