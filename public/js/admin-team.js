@@ -303,3 +303,329 @@ function renderMember(member) {
 
       controls.append(select, saveButton);
     }
+
+    if (canRemoveMember(member)) {
+      const removeButton = createElement(
+        "button",
+        "team-remove",
+        "Remover da equipe"
+      );
+
+      removeButton.type = "button";
+
+      removeButton.addEventListener("click", () => {
+        requestRemoval(member, removeButton);
+      });
+
+      controls.appendChild(removeButton);
+    }
+  }
+
+  item.append(info, controls);
+
+  return item;
+}
+
+function renderTeam(members) {
+  elements.list.replaceChildren();
+
+  if (!Array.isArray(members) || members.length === 0) {
+    elements.list.appendChild(
+      createElement(
+        "p",
+        "team-empty",
+        "Nenhum membro administrativo encontrado."
+      )
+    );
+
+    return;
+  }
+
+  for (const member of members) {
+    elements.list.appendChild(renderMember(member));
+  }
+}
+
+async function loadTeam() {
+  elements.refresh.disabled = true;
+  elements.refresh.textContent = "Carregando...";
+  elements.message.textContent = "Consultando equipe...";
+
+  try {
+    const data = await apiRequest(API_TEAM);
+
+    renderTeam(data.equipe || []);
+
+    elements.message.textContent =
+      (data.equipe || []).length +
+      " membro(s) administrativo(s).";
+
+  } catch (error) {
+    console.error("Erro ao carregar equipe:", error);
+
+    elements.list.replaceChildren(
+      createElement("p", "team-empty", error.message)
+    );
+
+    elements.message.textContent =
+      "Não foi possível carregar a equipe.";
+
+  } finally {
+    elements.refresh.disabled = false;
+    elements.refresh.textContent = "Atualizar equipe";
+  }
+}
+
+async function searchUsers() {
+  if (!canSearchUsers()) {
+    elements.searchMessage.textContent =
+      "Seu cargo não possui a permissão de visualizar usuários.";
+
+    return;
+  }
+
+  const term = elements.search.value.trim();
+
+  if (term.length < 2) {
+    elements.searchMessage.textContent =
+      "Digite pelo menos 2 caracteres.";
+
+    return;
+  }
+
+  elements.searchButton.disabled = true;
+  elements.searchButton.textContent = "Pesquisando...";
+  elements.searchMessage.textContent = "Buscando usuários...";
+  elements.searchResults.replaceChildren();
+
+  try {
+    const url = new URL(API_USERS, window.location.origin);
+
+    url.searchParams.set("q", term);
+    url.searchParams.set("limit", "50");
+    url.searchParams.set("page", "1");
+
+    const data = await apiRequest(url.toString());
+
+    const users = Array.isArray(data.usuarios)
+      ? data.usuarios
+      : [];
+
+    if (users.length === 0) {
+      elements.searchMessage.textContent =
+        "Nenhum usuário encontrado.";
+
+      return;
+    }
+
+    elements.searchMessage.textContent =
+      users.length + " usuário(s) encontrado(s).";
+
+    for (const user of users) {
+      elements.searchResults.appendChild(
+        renderMember(user)
+      );
+    }
+
+  } catch (error) {
+    console.error("Erro ao pesquisar usuários:", error);
+    elements.searchMessage.textContent = error.message;
+
+  } finally {
+    elements.searchButton.disabled = false;
+    elements.searchButton.textContent = "Pesquisar";
+  }
+}
+
+async function requestRoleChange(member, select, button) {
+  if (!canRequestRoleChange(member)) return;
+
+  const newRole = select.value;
+
+  if (!availableRoles.some(role => role.id === newRole)) {
+    elements.searchMessage.textContent =
+      "O cargo selecionado não é válido.";
+
+    return;
+  }
+
+  if (newRole === member.cargo) return;
+
+  button.disabled = true;
+  select.disabled = true;
+  button.textContent = "Enviando...";
+
+  try {
+    await apiRequest(API_APPROVALS, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        tipo: "role_change",
+        user_id: member.id,
+        role: newRole
+      })
+    });
+
+    button.textContent = "Aguardando aprovação";
+    select.value = member.cargo || "user";
+
+    elements.searchMessage.textContent =
+      "Solicitação enviada para aprovação dos Fundadores.";
+
+  } catch (error) {
+    console.error("Erro ao solicitar alteração:", error);
+
+    elements.searchMessage.textContent = error.message;
+
+    button.disabled = false;
+    select.disabled = false;
+    button.textContent = "Solicitar alteração";
+  }
+}
+
+async function requestRemoval(member, button) {
+  if (!canRemoveMember(member)) return;
+
+  const confirmed = window.confirm(
+    "Deseja solicitar a remoção de " +
+    (member.nome || member.username || "este usuário") +
+    " da equipe administrativa?\n\n" +
+    "A conta pessoal será mantida. O cargo será alterado para Usuário somente após aprovação de um Fundador."
+  );
+
+  if (!confirmed) return;
+
+  button.disabled = true;
+  button.textContent = "Enviando...";
+
+  try {
+    await apiRequest(API_APPROVALS, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        tipo: "team_removal",
+        user_id: member.id
+      })
+    });
+
+    button.textContent = "Aguardando aprovação";
+
+    elements.searchMessage.textContent =
+      "Solicitação de remoção enviada para aprovação.";
+
+  } catch (error) {
+    console.error("Erro ao solicitar remoção:", error);
+
+    elements.searchMessage.textContent = error.message;
+
+    button.disabled = false;
+    button.textContent = "Remover da equipe";
+  }
+}
+
+async function initializePage() {
+  try {
+    for (const [name, element] of Object.entries(elements)) {
+      if (!element) {
+        throw new Error(
+          "Elemento da página não encontrado: " + name
+        );
+      }
+    }
+
+    const auth = await apiRequest("/api/auth/me");
+
+    if (!auth.usuario) {
+      window.location.replace("/login.html");
+      return;
+    }
+
+    currentUserId = auth.usuario.id;
+
+    const access = await apiRequest(API_ACCESS);
+
+    currentRole =
+      access.cargo ||
+      auth.usuario.cargo ||
+      auth.usuario.role ||
+      null;
+
+    permissions = Array.isArray(access.permissoes)
+      ? access.permissoes
+      : [];
+
+    if (!permissions.includes("panel.access")) {
+      showLoadingError(
+        "Seu cargo não possui acesso ao painel administrativo."
+      );
+
+      return;
+    }
+
+    if (!canViewTeam() && !canSearchUsers()) {
+      showLoadingError(
+        "Seu cargo não possui permissão para visualizar ou gerenciar a equipe."
+      );
+
+      return;
+    }
+
+    await loadAvailableRoles();
+
+    elements.loading.hidden = true;
+    elements.page.hidden = false;
+
+    const searchSection =
+      elements.search?.closest(".team-section");
+
+    if (searchSection) {
+      searchSection.hidden = !canSearchUsers();
+    }
+
+    elements.teamSection.hidden = !canViewTeam();
+
+    if (!canManageTeam()) {
+      elements.message.textContent =
+        "Você possui acesso de visualização à equipe.";
+    }
+
+    if (!canSearchUsers() && elements.searchMessage) {
+      elements.searchMessage.textContent =
+        "Seu cargo não possui permissão para pesquisar usuários.";
+    }
+
+    if (canViewTeam()) {
+      await loadTeam();
+    }
+
+  } catch (error) {
+    console.error("Erro ao iniciar a página:", error);
+
+    showLoadingError(
+      error.message ||
+      "Não foi possível verificar seu acesso."
+    );
+  }
+}
+
+elements.refresh.addEventListener("click", loadTeam);
+
+if (elements.searchButton) {
+  elements.searchButton.addEventListener("click", searchUsers);
+}
+
+if (elements.search) {
+  elements.search.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      searchUsers();
+    }
+  });
+}
+
+initializePage();
+
