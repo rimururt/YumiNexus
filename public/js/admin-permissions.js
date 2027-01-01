@@ -17,7 +17,7 @@ let dados = {
 };
 
 function mostrarMensagem(texto) {
-  message.textContent = texto;
+  if (message) message.textContent = texto;
 }
 
 function formatarData(timestamp) {
@@ -36,6 +36,8 @@ function normalizar(texto) {
 function mostrarAvatar(dataUrl) {
   const image = document.getElementById("admin-avatar-image");
   const placeholder = document.getElementById("admin-avatar-placeholder");
+
+  if (!image || !placeholder) return;
 
   if (dataUrl) {
     image.src = dataUrl;
@@ -66,8 +68,11 @@ async function carregarPerfil() {
     return false;
   }
 
-  document.getElementById("admin-profile-name").textContent =
-    data.usuario.nome || "Usuário";
+  const profileName = document.getElementById("admin-profile-name");
+
+  if (profileName) {
+    profileName.textContent = data.usuario.nome || "Usuário";
+  }
 
   try {
     const avatarResponse = await fetch("/api/account/avatar", {
@@ -122,6 +127,7 @@ async function carregarDados() {
     mostrarMensagem("Dados carregados. Selecione um usuário e um módulo.");
   } catch (error) {
     mostrarMensagem(error.message);
+    console.error("Erro ao carregar permissões:", error);
   }
 }
 
@@ -331,7 +337,7 @@ async function iniciarCentral() {
     await carregarDados();
   } catch (error) {
     mostrarMensagem("Não foi possível carregar sua conta.");
-    console.error(error);
+    console.error("Erro ao iniciar Central de Permissões:", error);
   }
 }
 
