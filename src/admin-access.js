@@ -56,9 +56,19 @@ export function isFounderUser(user) {
   );
 }
 
-// Sistema antigo: será mantido enquanto migramos os endpoints.
+// Sistema antigo: compatibilidade com endpoints não migrados.
 export function getAdminAccess(user) {
   if (!user) {
+    return {
+      authorized: false,
+      role: null,
+      label: null,
+      permissions: []
+    };
+  }
+
+  // O identificador founder é reservado às contas oficiais.
+  if (user.role === "founder" && !isFounderUser(user)) {
     return {
       authorized: false,
       role: null,
@@ -86,7 +96,7 @@ export function hasAdminPermission(user, permission) {
     access.permissions.includes(permission);
 }
 
-// Novo sistema: consulta os cargos e permissões no D1.
+// Novo sistema: consulta cargos e permissões no D1.
 export async function getAdminAccessFromDB(user, env) {
   const denied = {
     authorized: false,
@@ -117,7 +127,10 @@ export async function getAdminAccessFromDB(user, env) {
         permissions
       };
     } catch (error) {
-      console.error("Erro ao consultar permissões do fundador:", error);
+      console.error(
+        "Erro ao consultar permissões do fundador:",
+        error
+      );
 
       return {
         authorized: true,
@@ -126,6 +139,11 @@ export async function getAdminAccessFromDB(user, env) {
         permissions: ROLE_PERMISSIONS.founder
       };
     }
+  }
+
+  // Nunca permitir que outra conta use o cargo reservado.
+  if (user.role === "founder") {
+    return denied;
   }
 
   try {
@@ -138,7 +156,7 @@ export async function getAdminAccessFromDB(user, env) {
       .bind(user.role)
       .first();
 
-    if (!role) {
+    if (!role || role.id === "founder") {
       return denied;
     }
 
@@ -160,7 +178,11 @@ export async function getAdminAccessFromDB(user, env) {
       permissions
     };
   } catch (error) {
-    console.error("Erro ao consultar permissões administrativas:", error);
+    console.error(
+      "Erro ao consultar permissões administrativas:",
+      error
+    );
+
     return denied;
   }
 }
