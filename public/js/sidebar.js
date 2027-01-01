@@ -1,3 +1,4 @@
+
 (() => {
   "use strict";
 
@@ -227,48 +228,43 @@
         ? data.permissoes
         : [];
 
-      const userResponse = await fetch("/api/auth/me", {
-        credentials: "same-origin",
-        cache: "no-store"
-      });
-
-      if (!userResponse.ok) return;
-
-      const userData = await userResponse.json();
-      const user = userData.usuario;
-
-      if (!user) return;
-
-      const role = String(user.cargo || user.role || "")
-        .toLowerCase();
-
+      const role = String(data.cargo || "").toLowerCase();
       const isFounder = role === "founder";
-      const isAdmin = role === "admin";
+
+      const hasPermission = permission =>
+        isFounder || permissions.includes(permission);
 
       const links = [];
 
-      if (isFounder || isAdmin) {
+      // Painel administrativo
+      if (hasPermission("panel.access")) {
         links.push({
           href: "/admin.html",
           label: "◈ Painel Administrativo"
         });
       }
 
-      if (permissions.includes("team.view")) {
+      // Gerenciamento da equipe
+      if (
+        hasPermission("team.view") ||
+        hasPermission("team.manage")
+      ) {
         links.push({
           href: "/admin-team.html",
           label: "♟ Gerenciar equipe"
         });
       }
 
-      if (permissions.includes("permissions.manage")) {
+      // Central de permissões
+      if (hasPermission("permissions.manage")) {
         links.push({
           href: "/admin-permissions.html",
           label: "⚙ Central de Permissões"
         });
       }
 
-      // Gerenciamento de cargos: somente Fundadores.
+      // Gerenciamento de cargos e aprovações
+      // Exclusivo dos Fundadores.
       if (isFounder) {
         links.push({
           href: "/admin-roles.html",
