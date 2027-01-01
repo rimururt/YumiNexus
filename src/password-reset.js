@@ -2,14 +2,27 @@
 const PBKDF2_ITERATIONS = 100000;
 const TOKEN_MINUTES = 30;
 
-function json(data, status = 200) {
+function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store"
+      "Cache-Control": "no-store",
+      ...extraHeaders
     }
   });
+}
+
+function sameOrigin(request) {
+  const origin = request.headers.get("Origin");
+
+  if (!origin) return false;
+
+  try {
+    return origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
 }
 
 function normalizeEmail(value) {
@@ -124,7 +137,6 @@ async function requestReset(request, env) {
 
   if (emailLimit) return emailLimit;
 
-  // Sem serviço de e-mail configurado, não gera tokens.
   if (!env.RESEND_API_KEY || !env.MAIL_FROM) {
     return json({
       sucesso: false,
@@ -143,7 +155,6 @@ async function requestReset(request, env) {
     LIMIT 1
   `).bind(email).first();
 
-  // Não revela se o e-mail está cadastrado.
   if (!account) {
     return json({
       sucesso: true,
@@ -199,9 +210,7 @@ async function requestReset(request, env) {
         html: `
           <h2>Recuperação de senha</h2>
           <p>Recebemos uma solicitação para redefinir sua senha.</p>
-          <p>
-            <a href="${safeUrl}">Redefinir minha senha</a>
-          </p>
+          <p><a href="${safeUrl}">Redefinir minha senha</a></p>
           <p>Este link expira em 30 minutos e só pode ser utilizado uma vez.</p>
           <p>Se você não solicitou essa alteração, ignore este e-mail.</p>
         `,
@@ -262,30 +271,32 @@ async function confirmReset(request, env) {
   const tokenHash = await sha256(token);
   const now = Math.floor(Date.now() / 1000);
 
-  const reset = await env.DB.prepare(`
-    SELECT
-      password_reset_tokens.id,
-      password_reset_tokens.user_id
-    FROM password_reset_tokens
-    INNER JOIN users
-      ON users.id = password_reset_tokens.user_id
-    INNER JOIN auth_accounts
-      ON auth_accounts.user_id = users.id
-    WHERE password_reset_tokens.token_hash = ?
-      AND password_reset_tokens.expires_at > ?
-      AND users.status = 'active'
-      AND auth_accounts.provider = 'email'
-    LIMIT 1
+  const newHash = await hashPassword(newPassword);
+
+  // Consome o token de forma condicional.
+  // Apenas uma requisição poderá removê-lo e prosseguir.
+  const consumed = await env.DB.prepare(`
+    DELETE FROM password_reset_tokens
+    WHERE token_hash = ?
+      AND expires_at > ?
+      AND EXISTS (
+        SELECT 1
+        FROM users
+        INNER JOIN auth_accounts
+          ON auth_accounts.user_id = users.id
+        WHERE users.id = password_reset_tokens.user_id
+          AND users.status = 'active'
+          AND auth_accounts.provider = 'email'
+      )
+    RETURNING user_id
   `).bind(tokenHash, now).first();
 
-  if (!reset) {
+  if (!consumed) {
     return json({
       sucesso: false,
       erro: "Link de recuperação inválido ou expirado."
     }, 400);
   }
-
-  const newHash = await hashPassword(newPassword);
 
   await env.DB.batch([
     env.DB.prepare(`
@@ -293,17 +304,17 @@ async function confirmReset(request, env) {
       SET password_hash = ?
       WHERE user_id = ?
         AND provider = 'email'
-    `).bind(newHash, reset.user_id),
+    `).bind(newHash, consumed.user_id),
 
     env.DB.prepare(`
       DELETE FROM sessions
       WHERE user_id = ?
-    `).bind(reset.user_id),
+    `).bind(consumed.user_id),
 
     env.DB.prepare(`
       DELETE FROM password_reset_tokens
       WHERE user_id = ?
-    `).bind(reset.user_id)
+    `).bind(consumed.user_id)
   ]);
 
   return json({
@@ -320,20 +331,30 @@ export async function handlePasswordReset(request, env) {
     }, 500);
   }
 
+  if (request.method !== "POST") {
+    return json({
+      sucesso: false,
+      erro: "Método não permitido."
+    }, 405, {
+      "Allow": "POST"
+    });
+  }
+
+  if (!sameOrigin(request)) {
+    return json({
+      sucesso: false,
+      erro: "Origem da requisição não autorizada."
+    }, 403);
+  }
+
   const path = new URL(request.url).pathname;
 
   try {
-    if (
-      path === "/api/auth/password-reset/request" &&
-      request.method === "POST"
-    ) {
+    if (path === "/api/auth/password-reset/request") {
       return await requestReset(request, env);
     }
 
-    if (
-      path === "/api/auth/password-reset/confirm" &&
-      request.method === "POST"
-    ) {
+    if (path === "/api/auth/password-reset/confirm") {
       return await confirmReset(request, env);
     }
 
