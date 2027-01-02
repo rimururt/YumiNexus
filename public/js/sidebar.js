@@ -131,12 +131,6 @@
         opacity: .6;
         cursor: wait;
       }
-
-      @media (min-width: 1100px) {
-        .yumi-menu-toggle {
-          position: fixed;
-        }
-      }
     `;
 
     document.head.appendChild(style);
@@ -166,6 +160,14 @@
 
   toggle.classList.add("yumi-menu-toggle");
 
+  // Corrige a posição do botão quando está dentro do cabeçalho.
+  if (toggle.closest(".topbar")) {
+    toggle.style.position = "static";
+    toggle.style.top = "auto";
+    toggle.style.left = "auto";
+    toggle.style.flexShrink = "0";
+  }
+
   const overlay = document.createElement("div");
   overlay.className = "yumi-sidebar-overlay";
 
@@ -182,7 +184,7 @@
     <span class="yumi-sidebar-label">PRINCIPAL</span>
 
     <a href="/">⌂ Início</a>
-    <a href="/dashboard.html">▦ Dashboard</a>
+    <a href="/reports.html">⚑ Fazer uma denúncia</a>
     <a href="/account.html">⚙ Minha Conta</a>
 
     <div id="yumi-admin-navigation" hidden>
@@ -325,7 +327,6 @@
         });
       }
 
-      // CENTRAL DE DENÚNCIAS
       if (
         hasPermission("moderation.view") ||
         hasPermission("moderation.manage")
