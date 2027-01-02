@@ -11,6 +11,7 @@ import { handleAdminTeam } from "./admin-team.js";
 import { handleAdminApprovals } from "./admin-approvals.js";
 import { handleAdminRoles } from "./admin-roles.js";
 import { handleReports } from "./reports.js";
+import { handleAdminReports } from "./admin-reports.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -63,7 +64,10 @@ async function updateUsername(request, env, user) {
   try {
     body = await request.json();
   } catch {
-    return json({ sucesso: false, erro: "JSON inválido." }, 400);
+    return json({
+      sucesso: false,
+      erro: "JSON inválido."
+    }, 400);
   }
 
   const username = String(body.username || "").trim().toLowerCase();
@@ -124,6 +128,7 @@ async function updateUsername(request, env, user) {
       mensagem: "Nome de usuário atualizado.",
       usuario: { username }
     });
+
   } catch (error) {
     console.error("Erro ao atualizar username:", error);
 
@@ -242,9 +247,14 @@ export default {
       });
     }
 
-    // CENTRAL DE DENÚNCIAS
+    // CENTRAL DE DENÚNCIAS DO USUÁRIO
     if (url.pathname === "/api/reports") {
       return handleReports(request, env);
+    }
+
+    // CENTRAL ADMINISTRATIVA DE DENÚNCIAS
+    if (url.pathname === "/api/admin/reports") {
+      return handleAdminReports(request, env);
     }
 
     // ACESSO AO PAINEL ADMINISTRATIVO
