@@ -325,6 +325,17 @@
         });
       }
 
+      // CENTRAL DE DENÚNCIAS
+      if (
+        hasPermission("moderation.view") ||
+        hasPermission("moderation.manage")
+      ) {
+        links.push({
+          href: "/admin-reports.html",
+          label: "⚑ Central de Denúncias"
+        });
+      }
+
       if (isFounder) {
         links.push({
           href: "/admin-roles.html",
