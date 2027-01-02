@@ -10,6 +10,7 @@ import { handleAdminUsers } from "./admin-users.js";
 import { handleAdminTeam } from "./admin-team.js";
 import { handleAdminApprovals } from "./admin-approvals.js";
 import { handleAdminRoles } from "./admin-roles.js";
+import { handleReports } from "./reports.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -239,6 +240,11 @@ export default {
           acesso: module.has_access === 1
         }))
       });
+    }
+
+    // CENTRAL DE DENÚNCIAS
+    if (url.pathname === "/api/reports") {
+      return handleReports(request, env);
     }
 
     // ACESSO AO PAINEL ADMINISTRATIVO
