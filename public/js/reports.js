@@ -1,3 +1,4 @@
+
 const authStatus = document.getElementById("auth-status");
 const reportsPage = document.getElementById("reports-page");
 
@@ -6,6 +7,7 @@ const reportMessage = document.getElementById("report-message");
 const reportsList = document.getElementById("reports-list");
 
 const submitButton = document.getElementById("submit-report");
+const usernameInput = document.getElementById("reported-username");
 const descriptionInput = document.getElementById("report-description");
 const descriptionCounter = document.getElementById("description-counter");
 
@@ -201,7 +203,7 @@ async function checkSession() {
 
     await loadReports();
 
-  } catch (error) {
+  } catch {
     authStatus.textContent =
       "Não foi possível verificar sua sessão. Tente novamente.";
   }
@@ -217,8 +219,9 @@ reportForm.addEventListener("submit", async event => {
 
   hideMessage();
 
-  const reportedUserId =
-    document.getElementById("reported-user-id").value.trim();
+  const reportedUsername = usernameInput.value
+    .trim()
+    .replace(/^@+/, "");
 
   const category =
     document.getElementById("report-category").value;
@@ -226,8 +229,16 @@ reportForm.addEventListener("submit", async event => {
   const description =
     descriptionInput.value.trim();
 
-  if (!reportedUserId) {
-    showMessage("Informe o ID do usuário denunciado.", "error");
+  if (!reportedUsername) {
+    showMessage("Informe o nome de usuário denunciado.", "error");
+    return;
+  }
+
+  if (!/^[a-zA-Z0-9_.-]{2,40}$/.test(reportedUsername)) {
+    showMessage(
+      "Digite um nome de usuário válido.",
+      "error"
+    );
     return;
   }
 
@@ -254,7 +265,7 @@ reportForm.addEventListener("submit", async event => {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        reported_user_id: reportedUserId,
+        reported_username: reportedUsername,
         category,
         description
       })
