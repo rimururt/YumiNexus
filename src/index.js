@@ -13,6 +13,7 @@ import { handleAdminRoles } from "./admin-roles.js";
 import { handleReports } from "./reports.js";
 import { handleAdminReports } from "./admin-reports.js";
 import { handleTickets } from "./tickets.js";
+import { handleAdminTickets } from "./admin-tickets.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -264,6 +265,14 @@ export default {
     // CENTRAL ADMINISTRATIVA DE DENÚNCIAS
     if (url.pathname === "/api/admin/reports") {
       return handleAdminReports(request, env);
+    }
+
+    // CENTRAL ADMINISTRATIVA DE ATENDIMENTO
+    if (
+      url.pathname === "/api/admin/tickets" ||
+      /^\/api\/admin\/tickets\/[a-f0-9-]+(?:\/messages)?$/i.test(url.pathname)
+    ) {
+      return handleAdminTickets(request, env);
     }
 
     // ACESSO AO PAINEL ADMINISTRATIVO
