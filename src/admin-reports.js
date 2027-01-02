@@ -52,7 +52,7 @@ export async function handleAdminReports(request, env) {
   const canManage =
     access.permissions.includes("moderation.manage");
 
-  // LISTAR DENÚNCIAS
+  // LISTAR DENÚNCIAS OU CONSULTAR HISTÓRICO
   if (request.method === "GET") {
     if (!canView) {
       return json({
@@ -63,6 +63,63 @@ export async function handleAdminReports(request, env) {
 
     try {
       const url = new URL(request.url);
+      const historyReportId = url.searchParams.get("history");
+
+      // CONSULTAR HISTÓRICO DE UMA DENÚNCIA
+      if (historyReportId) {
+        const report = await env.DB.prepare(`
+          SELECT id
+          FROM reports
+          WHERE id = ?
+          LIMIT 1
+        `).bind(historyReportId).first();
+
+        if (!report) {
+          return json({
+            sucesso: false,
+            erro: "Denúncia não encontrada."
+          }, 404);
+        }
+
+        const history = await env.DB.prepare(`
+          SELECT
+            h.id,
+            h.action,
+            h.details,
+            h.created_at,
+            h.actor_id,
+            actor.display_name AS actor_name,
+            actor.username AS actor_username
+
+          FROM report_history h
+
+          LEFT JOIN users actor
+            ON actor.id = h.actor_id
+
+          WHERE h.report_id = ?
+
+          ORDER BY h.created_at ASC
+        `).bind(historyReportId).all();
+
+        return json({
+          sucesso: true,
+          historico: (history.results || []).map(item => ({
+            id: item.id,
+            acao: item.action,
+            detalhes: item.details,
+            responsavel: item.actor_id
+              ? {
+                  id: item.actor_id,
+                  nome: item.actor_name,
+                  username: item.actor_username
+                }
+              : null,
+            criada_em: item.created_at
+          }))
+        });
+      }
+
+      // LISTAR DENÚNCIAS
       const status = url.searchParams.get("status");
 
       const allowedStatuses = [
@@ -209,7 +266,7 @@ export async function handleAdminReports(request, env) {
 
     } catch (error) {
       console.error(
-        "Erro ao listar denúncias administrativas:",
+        "Erro ao consultar denúncias:",
         error
       );
 
