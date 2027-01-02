@@ -34,7 +34,7 @@ export async function handleReports(request, env) {
   }
 
   try {
-    // CONSULTAR AS PRÓPRIAS DENÚNCIAS
+    // CONSULTAR SOMENTE AS PRÓPRIAS DENÚNCIAS
     if (request.method === "GET") {
       const result = await env.DB.prepare(`
         SELECT
@@ -91,9 +91,9 @@ export async function handleReports(request, env) {
         }, 400);
       }
 
-      const reportedUserId = String(
-        body.reported_user_id || ""
-      ).trim();
+      const reportedUsername = String(
+        body.reported_username || ""
+      ).trim().replace(/^@+/, "");
 
       const category = String(
         body.category || ""
@@ -111,17 +111,13 @@ export async function handleReports(request, env) {
         "other"
       ];
 
-      if (!reportedUserId) {
+      if (
+        !reportedUsername ||
+        !/^[a-zA-Z0-9_.-]{2,40}$/.test(reportedUsername)
+      ) {
         return json({
           sucesso: false,
-          erro: "Informe o usuário denunciado."
-        }, 400);
-      }
-
-      if (reportedUserId === user.id) {
-        return json({
-          sucesso: false,
-          erro: "Você não pode denunciar sua própria conta."
+          erro: "Informe um nome de usuário válido."
         }, 400);
       }
 
@@ -139,19 +135,28 @@ export async function handleReports(request, env) {
         }, 400);
       }
 
+      // LOCALIZAR A CONTA PELO NOME DE USUÁRIO
       const target = await env.DB.prepare(`
-        SELECT id
+        SELECT id, username
         FROM users
-        WHERE id = ?
+        WHERE LOWER(username) = LOWER(?)
           AND status = 'active'
         LIMIT 1
-      `).bind(reportedUserId).first();
+      `).bind(reportedUsername).first();
 
       if (!target) {
         return json({
           sucesso: false,
-          erro: "Usuário denunciado não encontrado."
+          erro: "Usuário denunciado não encontrado ou inativo."
         }, 404);
+      }
+
+      // IMPEDIR AUTODENÚNCIA
+      if (target.id === user.id) {
+        return json({
+          sucesso: false,
+          erro: "Você não pode denunciar sua própria conta."
+        }, 400);
       }
 
       const now = Math.floor(Date.now() / 1000);
@@ -175,7 +180,7 @@ export async function handleReports(request, env) {
         `).bind(
           reportId,
           user.id,
-          reportedUserId,
+          target.id,
           category,
           description,
           now,
