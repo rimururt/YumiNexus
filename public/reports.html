@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b14">
+  <meta name="description" content="Central de denúncias do Yumi Nexus.">
+
+  <title>Denúncias | Yumi Nexus</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/reports.css">
+
+  <script src="/js/sidebar.js" defer></script>
+  <script src="/js/reports.js" defer></script>
+</head>
+
+<body>
+
+  <div id="auth-status">
+    Verificando sua sessão...
+  </div>
+
+  <div id="reports-page" hidden>
+
+    <header class="topbar">
+
+      <button
+        class="menu-toggle"
+        id="menu-toggle"
+        type="button"
+        aria-label="Abrir menu"
+        aria-expanded="false"
+      >☰</button>
+
+      <a class="logo" href="/">
+        YUMI<span>NEXUS</span>
+      </a>
+
+    </header>
+
+    <main class="reports-container">
+
+      <section class="reports-heading">
+
+        <span class="tag">SEGURANÇA DA COMUNIDADE</span>
+
+        <h1>Central de Denúncias</h1>
+
+        <p>
+          Ajude a manter o Yumi Nexus seguro.
+          Envie uma denúncia caso identifique algum comportamento
+          que viole as regras da plataforma.
+        </p>
+
+      </section>
+
+      <section class="report-form-section">
+
+        <div class="reports-section-heading">
+
+          <span class="tag">NOVA DENÚNCIA</span>
+
+          <h2>Registrar denúncia</h2>
+
+          <p>
+            Preencha as informações abaixo para encaminhar
+            sua denúncia à equipe responsável.
+          </p>
+
+        </div>
+
+        <form id="report-form">
+
+          <div class="form-group">
+
+            <label for="reported-user-id">
+              ID do usuário denunciado
+            </label>
+
+            <input
+              type="text"
+              id="reported-user-id"
+              name="reported_user_id"
+              placeholder="Digite o ID da conta"
+              autocomplete="off"
+              required
+            >
+
+            <small>
+              Informe o identificador da conta que deseja denunciar.
+            </small>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="report-category">
+              Motivo da denúncia
+            </label>
+
+            <select
+              id="report-category"
+              name="category"
+              required
+            >
+
+              <option value="">
+                Selecione uma categoria
+              </option>
+
+              <option value="harassment">
+                Assédio ou comportamento abusivo
+              </option>
+
+              <option value="spam">
+                Spam ou divulgação indevida
+              </option>
+
+              <option value="inappropriate">
+                Conteúdo ou comportamento inadequado
+              </option>
+
+              <option value="impersonation">
+                Falsidade ideológica ou impersonação
+              </option>
+
+              <option value="other">
+                Outro motivo
+              </option>
+
+            </select>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="report-description">
+              Descrição da denúncia
+            </label>
+
+            <textarea
+              id="report-description"
+              name="description"
+              placeholder="Explique o ocorrido com o máximo de clareza possível..."
+              minlength="20"
+              maxlength="2000"
+              rows="7"
+              required
+            ></textarea>
+
+            <div class="character-counter">
+              <span id="description-counter">0</span>/2000 caracteres
+            </div>
+
+          </div>
+
+          <div
+            id="report-message"
+            class="report-message"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></div>
+
+          <button
+            type="submit"
+            id="submit-report"
+            class="submit-report-button"
+          >
+            Enviar denúncia
+          </button>
+
+        </form>
+
+      </section>
+
+      <section class="my-reports-section">
+
+        <div class="reports-section-heading">
+
+          <span class="tag">ACOMPANHAMENTO</span>
+
+          <h2>Minhas denúncias</h2>
+
+          <p>
+            Consulte as denúncias que você enviou e acompanhe
+            o andamento de cada uma.
+          </p>
+
+        </div>
+
+        <div
+          id="reports-list"
+          class="reports-list"
+          aria-live="polite"
+        >
+
+          <article class="report-empty-state">
+            <h3>Carregando denúncias...</h3>
+
+            <p>
+              Estamos consultando seus registros.
+            </p>
+          </article>
+
+        </div>
+
+      </section>
+
+    </main>
+
+    <footer>
+
+      <strong>YUMI NEXUS</strong>
+
+      <p>Yumi Studio · Segurança da comunidade</p>
+
+      <span>Central de Denúncias</span>
+
+    </footer>
+
+  </div>
+
+</body>
+</html>
