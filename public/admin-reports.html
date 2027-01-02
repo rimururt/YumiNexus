@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b14">
+
+  <title>Central de Denúncias | Yumi Nexus</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin-reports.css">
+
+  <script src="/js/sidebar.js" defer></script>
+  <script src="/js/admin-reports.js" defer></script>
+</head>
+
+<body>
+
+  <div id="admin-reports-loading">
+    Verificando permissões...
+  </div>
+
+  <div id="admin-reports-page" hidden>
+
+    <header class="topbar">
+
+      <button
+        class="menu-toggle"
+        id="menu-toggle"
+        type="button"
+        aria-label="Abrir menu"
+        aria-expanded="false"
+      >☰</button>
+
+      <a class="logo" href="/admin.html">
+        YUMI<span>NEXUS</span>
+      </a>
+
+    </header>
+
+    <main class="admin-reports-container">
+
+      <section class="admin-reports-heading">
+
+        <span class="tag">SEGURANÇA DA PLATAFORMA</span>
+
+        <h1>Central de Denúncias</h1>
+
+        <p>
+          Consulte, analise e gerencie as denúncias
+          enviadas pelos usuários do Yumi Nexus.
+        </p>
+
+      </section>
+
+      <section class="reports-overview">
+
+        <article class="report-stat-card">
+          <span>Total de denúncias</span>
+          <strong id="total-reports">0</strong>
+        </article>
+
+        <article class="report-stat-card">
+          <span>Pendentes</span>
+          <strong id="pending-reports">0</strong>
+        </article>
+
+        <article class="report-stat-card">
+          <span>Em análise</span>
+          <strong id="reviewing-reports">0</strong>
+        </article>
+
+        <article class="report-stat-card">
+          <span>Finalizadas</span>
+          <strong id="finished-reports">0</strong>
+        </article>
+
+      </section>
+
+      <section class="admin-reports-section">
+
+        <div class="admin-reports-section-heading">
+
+          <div>
+            <h2>Denúncias recebidas</h2>
+
+            <p>
+              Selecione uma denúncia para consultar os detalhes.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            id="refresh-reports"
+          >
+            Atualizar
+          </button>
+
+        </div>
+
+        <div class="reports-filters">
+
+          <label for="report-status-filter">
+            Filtrar por status
+          </label>
+
+          <select id="report-status-filter">
+
+            <option value="all">
+              Todas as denúncias
+            </option>
+
+            <option value="pending">
+              Pendentes
+            </option>
+
+            <option value="reviewing">
+              Em análise
+            </option>
+
+            <option value="resolved">
+              Resolvidas
+            </option>
+
+            <option value="rejected">
+              Rejeitadas
+            </option>
+
+          </select>
+
+        </div>
+
+        <p
+          id="admin-reports-message"
+          role="status"
+          aria-live="polite"
+        >
+          Carregando denúncias...
+        </p>
+
+        <div
+          id="admin-reports-list"
+          class="admin-reports-list"
+        >
+
+          <article class="admin-report-empty">
+            <h3>Carregando registros...</h3>
+          </article>
+
+        </div>
+
+      </section>
+
+      <section
+        id="report-details-section"
+        class="report-details-section"
+        hidden
+      >
+
+        <div class="admin-reports-section-heading">
+
+          <div>
+            <span class="tag">DETALHES</span>
+            <h2>Detalhes da denúncia</h2>
+          </div>
+
+          <button
+            type="button"
+            id="close-report-details"
+          >
+            Fechar
+          </button>
+
+        </div>
+
+        <div id="report-details-content"></div>
+
+        <div
+          id="report-management"
+          hidden
+        >
+
+          <h3>Gerenciar denúncia</h3>
+
+          <label for="report-management-status">
+            Novo status
+          </label>
+
+          <select id="report-management-status">
+
+            <option value="reviewing">
+              Em análise
+            </option>
+
+            <option value="resolved">
+              Resolvida
+            </option>
+
+            <option value="rejected">
+              Rejeitada
+            </option>
+
+          </select>
+
+          <label for="report-management-details">
+            Observações da análise
+          </label>
+
+          <textarea
+            id="report-management-details"
+            rows="5"
+            maxlength="1000"
+            placeholder="Registre informações sobre esta decisão..."
+          ></textarea>
+
+          <button
+            type="button"
+            id="save-report-status"
+          >
+            Salvar alteração
+          </button>
+
+          <p
+            id="report-management-message"
+            role="status"
+            aria-live="polite"
+          ></p>
+
+        </div>
+
+        <div class="report-history-section">
+
+          <h3>Histórico da denúncia</h3>
+
+          <div id="report-history-list">
+            <p>Selecione uma denúncia para consultar o histórico.</p>
+          </div>
+
+        </div>
+
+      </section>
+
+    </main>
+
+    <footer>
+      <strong>YUMI NEXUS</strong>
+      <p>Yumi Studio · Administração e segurança</p>
+    </footer>
+
+  </div>
+
+</body>
+</html>
