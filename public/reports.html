@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -24,7 +25,6 @@
   <div id="reports-page" hidden>
 
     <header class="topbar">
-
       <button
         class="menu-toggle"
         id="menu-toggle"
@@ -36,13 +36,11 @@
       <a class="logo" href="/">
         YUMI<span>NEXUS</span>
       </a>
-
     </header>
 
     <main class="reports-container">
 
       <section class="reports-heading">
-
         <span class="tag">SEGURANÇA DA COMUNIDADE</span>
 
         <h1>Central de Denúncias</h1>
@@ -52,13 +50,11 @@
           Envie uma denúncia caso identifique algum comportamento
           que viole as regras da plataforma.
         </p>
-
       </section>
 
       <section class="report-form-section">
 
         <div class="reports-section-heading">
-
           <span class="tag">NOVA DENÚNCIA</span>
 
           <h2>Registrar denúncia</h2>
@@ -67,28 +63,29 @@
             Preencha as informações abaixo para encaminhar
             sua denúncia à equipe responsável.
           </p>
-
         </div>
 
         <form id="report-form">
 
           <div class="form-group">
 
-            <label for="reported-user-id">
-              ID do usuário denunciado
+            <label for="reported-username">
+              Usuário denunciado
             </label>
 
             <input
               type="text"
-              id="reported-user-id"
-              name="reported_user_id"
-              placeholder="Digite o ID da conta"
+              id="reported-username"
+              name="reported_username"
+              placeholder="Exemplo: @teste02"
               autocomplete="off"
+              maxlength="40"
               required
             >
 
             <small>
-              Informe o identificador da conta que deseja denunciar.
+              Digite o nome de usuário da conta que deseja denunciar.
+              Não é necessário conhecer o ID interno.
             </small>
 
           </div>
@@ -104,31 +101,12 @@
               name="category"
               required
             >
-
-              <option value="">
-                Selecione uma categoria
-              </option>
-
-              <option value="harassment">
-                Assédio ou comportamento abusivo
-              </option>
-
-              <option value="spam">
-                Spam ou divulgação indevida
-              </option>
-
-              <option value="inappropriate">
-                Conteúdo ou comportamento inadequado
-              </option>
-
-              <option value="impersonation">
-                Falsidade ideológica ou impersonação
-              </option>
-
-              <option value="other">
-                Outro motivo
-              </option>
-
+              <option value="">Selecione uma categoria</option>
+              <option value="harassment">Assédio ou comportamento abusivo</option>
+              <option value="spam">Spam ou divulgação indevida</option>
+              <option value="inappropriate">Conteúdo ou comportamento inadequado</option>
+              <option value="impersonation">Falsidade ideológica ou impersonação</option>
+              <option value="other">Outro motivo</option>
             </select>
 
           </div>
@@ -178,7 +156,6 @@
       <section class="my-reports-section">
 
         <div class="reports-section-heading">
-
           <span class="tag">ACOMPANHAMENTO</span>
 
           <h2>Minhas denúncias</h2>
@@ -187,7 +164,6 @@
             Consulte as denúncias que você enviou e acompanhe
             o andamento de cada uma.
           </p>
-
         </div>
 
         <div
@@ -195,15 +171,10 @@
           class="reports-list"
           aria-live="polite"
         >
-
           <article class="report-empty-state">
             <h3>Carregando denúncias...</h3>
-
-            <p>
-              Estamos consultando seus registros.
-            </p>
+            <p>Estamos consultando seus registros.</p>
           </article>
-
         </div>
 
       </section>
@@ -211,13 +182,9 @@
     </main>
 
     <footer>
-
       <strong>YUMI NEXUS</strong>
-
       <p>Yumi Studio · Segurança da comunidade</p>
-
       <span>Central de Denúncias</span>
-
     </footer>
 
   </div>
