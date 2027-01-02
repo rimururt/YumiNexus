@@ -12,6 +12,7 @@ import { handleAdminApprovals } from "./admin-approvals.js";
 import { handleAdminRoles } from "./admin-roles.js";
 import { handleReports } from "./reports.js";
 import { handleAdminReports } from "./admin-reports.js";
+import { handleTickets } from "./tickets.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -245,6 +246,14 @@ export default {
           acesso: module.has_access === 1
         }))
       });
+    }
+
+    // CENTRAL DE ATENDIMENTO DO USUÁRIO
+    if (
+      url.pathname === "/api/tickets" ||
+      /^\/api\/tickets\/[a-f0-9-]+(?:\/messages)?$/i.test(url.pathname)
+    ) {
+      return handleTickets(request, env);
     }
 
     // CENTRAL DE DENÚNCIAS DO USUÁRIO
