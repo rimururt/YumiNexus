@@ -1,0 +1,272 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b14">
+  <meta name="description" content="Gerenciamento da Central de Atendimento do Yumi Nexus.">
+
+  <title>Central de Atendimento | Yumi Nexus</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin-tickets.css">
+
+  <script src="/js/sidebar.js" defer></script>
+  <script src="/js/admin-tickets.js" defer></script>
+</head>
+
+<body>
+
+  <div id="admin-tickets-loading">
+    Verificando permissões...
+  </div>
+
+  <div id="admin-tickets-page" hidden>
+
+    <header class="topbar">
+      <button
+        class="menu-toggle"
+        id="menu-toggle"
+        type="button"
+        aria-label="Abrir menu"
+        aria-expanded="false"
+      >☰</button>
+
+      <a class="logo" href="/admin.html">
+        YUMI<span>NEXUS</span>
+      </a>
+    </header>
+
+    <main class="admin-tickets-container">
+
+      <section class="admin-tickets-heading">
+        <span class="tag">EQUIPE YUMI NEXUS</span>
+
+        <h1>Central de Atendimento</h1>
+
+        <p>
+          Gerencie solicitações, responda aos usuários e acompanhe
+          as conversas em um único lugar.
+        </p>
+      </section>
+
+      <section class="tickets-overview">
+
+        <article class="ticket-stat-card">
+          <span>Total de atendimentos</span>
+          <strong id="total-tickets">0</strong>
+        </article>
+
+        <article class="ticket-stat-card">
+          <span>Abertos</span>
+          <strong id="open-tickets">0</strong>
+        </article>
+
+        <article class="ticket-stat-card">
+          <span>Em atendimento</span>
+          <strong id="progress-tickets">0</strong>
+        </article>
+
+        <article class="ticket-stat-card">
+          <span>Aguardando usuário</span>
+          <strong id="waiting-tickets">0</strong>
+        </article>
+
+      </section>
+
+      <section class="admin-tickets-section">
+
+        <div class="admin-tickets-section-heading">
+
+          <div>
+            <h2>Atendimentos recebidos</h2>
+
+            <p>
+              Selecione um atendimento para abrir a conversa privada.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            id="refresh-tickets"
+          >
+            Atualizar
+          </button>
+
+        </div>
+
+        <div class="tickets-filters">
+
+          <div>
+            <label for="ticket-status-filter">Status</label>
+
+            <select id="ticket-status-filter">
+              <option value="all">Todos os status</option>
+              <option value="open">Aberto</option>
+              <option value="in_progress">Em atendimento</option>
+              <option value="waiting_user">Aguardando usuário</option>
+              <option value="resolved">Resolvido</option>
+              <option value="closed">Encerrado</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="ticket-category-filter">Categoria</label>
+
+            <select id="ticket-category-filter">
+              <option value="all">Todas as categorias</option>
+              <option value="report">Denúncia</option>
+              <option value="question">Dúvida</option>
+              <option value="suggestion">Sugestão</option>
+              <option value="feedback">Feedback</option>
+              <option value="support">Suporte técnico</option>
+            </select>
+          </div>
+
+        </div>
+
+        <p
+          id="admin-tickets-message"
+          role="status"
+          aria-live="polite"
+        >
+          Carregando atendimentos...
+        </p>
+
+        <div
+          id="admin-tickets-list"
+          class="admin-tickets-list"
+        >
+
+          <article class="admin-ticket-empty">
+            <h3>Carregando registros...</h3>
+          </article>
+
+        </div>
+
+      </section>
+
+      <section
+        id="ticket-conversation-section"
+        class="ticket-conversation-section"
+        hidden
+      >
+
+        <div class="admin-tickets-section-heading">
+
+          <div>
+            <span class="tag">CONVERSA PRIVADA</span>
+            <h2 id="ticket-conversation-title">
+              Atendimento
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            id="close-ticket-conversation"
+          >
+            Fechar
+          </button>
+
+        </div>
+
+        <div
+          id="ticket-conversation-info"
+          class="ticket-conversation-info"
+        ></div>
+
+        <div class="ticket-management">
+
+          <div>
+            <label for="ticket-management-status">
+              Alterar status
+            </label>
+
+            <select id="ticket-management-status">
+              <option value="open">Aberto</option>
+              <option value="in_progress">Em atendimento</option>
+              <option value="waiting_user">Aguardando usuário</option>
+              <option value="resolved">Resolvido</option>
+              <option value="closed">Encerrado</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            id="assume-ticket"
+          >
+            Assumir atendimento
+          </button>
+
+          <button
+            type="button"
+            id="save-ticket-status"
+          >
+            Salvar status
+          </button>
+
+        </div>
+
+        <p
+          id="ticket-management-message"
+          role="status"
+          aria-live="polite"
+        ></p>
+
+        <div class="ticket-chat">
+
+          <div
+            id="ticket-messages"
+            class="ticket-messages"
+            aria-live="polite"
+          >
+            <p>Selecione um atendimento para carregar a conversa.</p>
+          </div>
+
+          <form id="ticket-reply-form">
+
+            <label for="ticket-reply">
+              Responder ao usuário
+            </label>
+
+            <textarea
+              id="ticket-reply"
+              rows="4"
+              maxlength="4000"
+              placeholder="Digite sua resposta..."
+              required
+            ></textarea>
+
+            <div class="ticket-reply-footer">
+
+              <small>
+                Máximo de 4000 caracteres.
+              </small>
+
+              <button
+                type="submit"
+                id="send-ticket-reply"
+              >
+                Enviar resposta
+              </button>
+
+            </div>
+
+          </form>
+
+        </div>
+
+      </section>
+
+    </main>
+
+    <footer>
+      <strong>YUMI NEXUS</strong>
+      <p>Yumi Studio · Equipe e atendimento</p>
+    </footer>
+
+  </div>
+
+</body>
+</html>
