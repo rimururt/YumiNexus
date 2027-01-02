@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0b14">
+  <meta name="description" content="Central de Atendimento do Yumi Nexus.">
+
+  <title>Central de Atendimento | Yumi Nexus</title>
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/tickets.css">
+
+  <script src="/js/sidebar.js" defer></script>
+  <script src="/js/tickets.js" defer></script>
+</head>
+
+<body>
+
+  <div id="tickets-loading">
+    Verificando sua sessão...
+  </div>
+
+  <div id="tickets-page" hidden>
+
+    <header class="topbar">
+      <button
+        class="menu-toggle"
+        id="menu-toggle"
+        type="button"
+        aria-label="Abrir menu"
+        aria-expanded="false"
+      >☰</button>
+
+      <a class="logo" href="/">
+        YUMI<span>NEXUS</span>
+      </a>
+    </header>
+
+    <main class="tickets-container">
+
+      <section class="tickets-heading">
+        <span class="tag">ESTAMOS AQUI PARA AJUDAR</span>
+
+        <h1>Central de Atendimento</h1>
+
+        <p>
+          Precisa de ajuda, deseja enviar uma sugestão,
+          compartilhar um feedback ou comunicar algum problema?
+          Nossa equipe está disponível para receber sua solicitação.
+        </p>
+      </section>
+
+      <section class="ticket-form-section">
+
+        <div class="tickets-section-heading">
+          <span class="tag">NOVO ATENDIMENTO</span>
+
+          <h2>Como podemos ajudar?</h2>
+
+          <p>
+            Descreva sua solicitação. Você poderá acompanhar
+            a conversa com nossa equipe por aqui.
+          </p>
+        </div>
+
+        <form id="ticket-create-form">
+
+          <div class="ticket-form-group">
+
+            <label for="ticket-category">
+              Categoria
+            </label>
+
+            <select
+              id="ticket-category"
+              name="category"
+              required
+            >
+              <option value="">Selecione uma categoria</option>
+              <option value="question">Dúvida</option>
+              <option value="suggestion">Sugestão</option>
+              <option value="feedback">Feedback</option>
+              <option value="support">Suporte técnico</option>
+            </select>
+
+          </div>
+
+          <div class="ticket-form-group">
+
+            <label for="ticket-subject">
+              Assunto
+            </label>
+
+            <input
+              type="text"
+              id="ticket-subject"
+              name="subject"
+              minlength="3"
+              maxlength="120"
+              placeholder="Exemplo: Problema ao acessar minha conta"
+              required
+            >
+
+          </div>
+
+          <div class="ticket-form-group">
+
+            <label for="ticket-first-message">
+              Descrição
+            </label>
+
+            <textarea
+              id="ticket-first-message"
+              name="message"
+              minlength="10"
+              maxlength="4000"
+              rows="7"
+              placeholder="Explique como podemos ajudar..."
+              required
+            ></textarea>
+
+            <small>
+              Escreva entre 10 e 4000 caracteres.
+            </small>
+
+          </div>
+
+          <div
+            id="ticket-create-message"
+            class="ticket-feedback"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></div>
+
+          <button
+            type="submit"
+            id="ticket-create-button"
+            class="ticket-primary-button"
+          >
+            Abrir atendimento
+          </button>
+
+        </form>
+
+      </section>
+
+      <section class="my-tickets-section">
+
+        <div class="tickets-section-heading">
+          <span class="tag">ACOMPANHAMENTO</span>
+
+          <h2>Meus atendimentos</h2>
+
+          <p>
+            Consulte suas solicitações e continue a conversa
+            com a equipe responsável.
+          </p>
+        </div>
+
+        <div class="my-tickets-toolbar">
+          <p id="my-tickets-message" role="status" aria-live="polite">
+            Carregando atendimentos...
+          </p>
+
+          <button
+            type="button"
+            id="refresh-my-tickets"
+          >
+            Atualizar
+          </button>
+        </div>
+
+        <div
+          id="my-tickets-list"
+          class="my-tickets-list"
+        >
+          <article class="ticket-empty-state">
+            <h3>Carregando...</h3>
+          </article>
+        </div>
+
+      </section>
+
+      <section
+        id="user-ticket-conversation"
+        class="user-ticket-conversation"
+        hidden
+      >
+
+        <div class="tickets-section-heading">
+          <span class="tag">CONVERSA PRIVADA</span>
+
+          <h2 id="user-ticket-title">Atendimento</h2>
+
+          <p id="user-ticket-status"></p>
+        </div>
+
+        <div
+          id="user-ticket-info"
+          class="user-ticket-info"
+        ></div>
+
+        <div class="user-ticket-chat">
+
+          <div
+            id="user-ticket-messages"
+            class="user-ticket-messages"
+            aria-live="polite"
+          >
+            <p>Carregando conversa...</p>
+          </div>
+
+          <form id="user-ticket-reply-form">
+
+            <label for="user-ticket-reply">
+              Enviar mensagem
+            </label>
+
+            <textarea
+              id="user-ticket-reply"
+              rows="4"
+              maxlength="4000"
+              placeholder="Digite sua mensagem para a equipe..."
+              required
+            ></textarea>
+
+            <div class="user-ticket-reply-footer">
+
+              <small>
+                Máximo de 4000 caracteres.
+              </small>
+
+              <button
+                type="submit"
+                id="user-ticket-send"
+                class="ticket-primary-button"
+              >
+                Enviar mensagem
+              </button>
+
+            </div>
+
+          </form>
+
+        </div>
+
+        <button
+          type="button"
+          id="close-user-ticket"
+          class="ticket-secondary-button"
+        >
+          Fechar conversa
+        </button>
+
+      </section>
+
+    </main>
+
+    <footer>
+      <strong>YUMI NEXUS</strong>
+      <p>Yumi Studio · Central de Atendimento</p>
+    </footer>
+
+  </div>
+
+</body>
+</html>
